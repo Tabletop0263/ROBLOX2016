@@ -108,14 +108,49 @@ jobs:
         run: |
           set -x
           echo "PATH=$PATH"
-          # Self-contained: find the toolchain on the filesystem
-          FOUND=$(sudo find / \( -name 'armv6k-3ds-gcc' -o -name 'arm-none-eabi-gcc' \) \( -type f -o -type l \) 2>/dev/null | head -1)
-          if [ -z "$FOUND" ]; then
-            echo "No ARM toolchain found on filesystem!"; exit 1
+
+          # Check known install locations directly (fast)
+          TOOLCHAIN_DIR=""
+          for d in \
+            /opt/devkitpro/devkitARM/bin \
+            /opt/devkitpro/pacman/opt/devkitpro/devkitARM/bin; do
+            if [ -f "$d/arm-none-eabi-gcc" ]; then
+              TOOLCHAIN_DIR="$d"
+              break
+            fi
+          done
+
+          # Fallback: targeted search under /opt/devkitpro/
+          if [ -z "$TOOLCHAIN_DIR" ]; then
+            echo "Not in known paths, searching /opt/devkitpro/..."
+            FOUND=$(sudo find /opt/devkitpro -name 'arm-none-eabi-gcc' \( -type f -o -type l \) 2>/dev/null | head -1)
+            if [ -n "$FOUND" ]; then
+              TOOLCHAIN_DIR=$(dirname "$FOUND")
+            fi
           fi
-          TOOLCHAIN_DIR=$(dirname "$FOUND")
+
+          # Last resort: full filesystem search
+          if [ -z "$TOOLCHAIN_DIR" ]; then
+            echo "Not under /opt/devkitpro/, searching entire filesystem..."
+            FOUND=$(sudo find / -name 'arm-none-eabi-gcc' \( -type f -o -type l \) 2>/dev/null | head -1)
+            if [ -n "$FOUND" ]; then
+              TOOLCHAIN_DIR=$(dirname "$FOUND")
+            fi
+          fi
+
+          if [ -z "$TOOLCHAIN_DIR" ]; then
+            echo "arm-none-eabi-gcc not found anywhere!"; exit 1
+          fi
+
           echo "TOOLCHAIN_DIR=$TOOLCHAIN_DIR"
-          test -x "$TOOLCHAIN_DIR/arm-none-eabi-gcc" || { echo "arm-none-eabi-gcc not found at $TOOLCHAIN_DIR"; exit 1; }
+          ls -la "$TOOLCHAIN_DIR"/ | head -40
+
+          # Verify the binary exists and is executable
+          test -x "$TOOLCHAIN_DIR/arm-none-eabi-gcc" || {
+            echo "arm-none-eabi-gcc not executable at $TOOLCHAIN_DIR/arm-none-eabi-gcc"
+            ls -la "$TOOLCHAIN_DIR/arm-none-eabi-gcc"
+            exit 1
+          }
 
           # Create armv6k-3ds-* symlinks if missing
           sudo bash -c "
