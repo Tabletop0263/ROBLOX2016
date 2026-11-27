@@ -38,13 +38,12 @@ jobs:
 
       - name: Install devkitARM, libctru, and 3DS portlibs
         run: |
-          sudo dkp-pacman -S --noconfirm \
-            devkitARM \
-            libctru \
-            3ds-portlibs
+          sudo dkp-pacman -S --noconfirm devkitarm libctru 3ds-portlibs
+          echo "/opt/devkitpro/devkitARM/bin" >> $GITHUB_PATH
 
       - name: Verify toolchain
         run: |
+          which armv6k-3ds-gcc armv6k-3ds-g++
           armv6k-3ds-gcc --version | head -1
           armv6k-3ds-g++ --version | head -1
           test -f /opt/devkitpro/libctru/include/3ds.h && echo "libctru OK"
