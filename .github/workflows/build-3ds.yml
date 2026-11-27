@@ -23,30 +23,42 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            build-essential cmake git curl ca-certificates
+            build-essential cmake git curl ca-certificates \
+            wget gnupg apt-transport-https
 
-      - name: Install devkitPro
+      - name: Install devkitPro pacman via apt repository
         run: |
-          # Install devkitPro via the official installation script
-          # Installs devkitARM + libctru + 3DS portlibs into /opt/devkitpro
-          curl -sSL https://raw.githubusercontent.com/devkitPro/install/master/scripts/install.sh -o /tmp/install-devkitpro.sh
-          chmod +x /tmp/install-devkitpro.sh
-          sudo /tmp/install-devkitpro.sh -u $(whoami) \
-            -p devkitARM \
-            -p libctru \
-            -p 3ds-portlibs \
-            -d /opt/devkitpro
-          echo "DEVKITPRO=/opt/devkitpro" >> $GITHUB_ENV
-          echo "DEVKITARM=/opt/devkitpro/devkitARM" >> $GITHUB_ENV
+          # Add devkitPro GPG key
+          sudo mkdir -p /usr/share/keyrings
+          wget -qO- https://apt.devkitpro.org/devkitpro-pub.gpg | \
+            sudo tee /usr/share/keyrings/devkitpro-pub.gpg > /dev/null
+
+          # Add devkitPro apt repository
+          echo "deb [signed-by=/usr/share/keyrings/devkitpro-pub.gpg] https://apt.devkitpro.org stable main" | \
+            sudo tee /etc/apt/sources.list.d/devkitpro.list
+
+          # Install devkitpro-pacman
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends devkitpro-pacman
+
+      - name: Install devkitARM, libctru, and 3DS portlibs
+        run: |
+          sudo dkp-pacman -S --noconfirm \
+            devkitARM \
+            libctru \
+            3ds-portlibs
 
       - name: Verify toolchain
         run: |
           armv6k-3ds-gcc --version | head -1
           armv6k-3ds-g++ --version | head -1
-          ls /opt/devkitpro/libctru/include/3ds.h
-          ls /opt/devkitpro/portlibs/3ds/lib/libctru.a
+          test -f /opt/devkitpro/libctru/include/3ds.h && echo "libctru OK"
+          test -f /opt/devkitpro/portlibs/3ds/lib/libctru.a && echo "libctru.a OK"
 
       - name: Configure CMake (3DS)
+        env:
+          DEVKITPRO: /opt/devkitpro
+          DEVKITARM: /opt/devkitpro/devkitARM
         run: |
           cmake -S . -B build-3ds \
             -DCMAKE_TOOLCHAIN_FILE=toolchain/3ds.cmake \
@@ -61,8 +73,6 @@ jobs:
 
       - name: Verify 3DS executable produced
         run: |
-          file build-3ds/3DS/roblox3ds_test.3dsx || true
-          armv6k-3ds-objcopy -O binary build-3ds/3DS/roblox3ds_test.elf build-3ds/3DS/roblox3ds_test.bin 2>/dev/null || true
           ls -lh build-3ds/3DS/roblox3ds_test.3dsx 2>/dev/null || \
             ls -lh build-3ds/3DS/roblox3ds_test 2>/dev/null || true
 
