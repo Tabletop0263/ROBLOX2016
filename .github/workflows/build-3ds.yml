@@ -120,51 +120,67 @@ jobs:
         run: |
           set -x
           echo "PATH=$PATH"
+          echo "=== STEP 6 DEBUG: Starting toolchain verification ==="
 
           # Check known install locations directly (fast)
           TOOLCHAIN_DIR=""
+          echo "=== STEP 6 DEBUG: Checking known paths ==="
           for d in \
             /opt/devkitpro/devkitARM/bin \
             /opt/devkitpro/pacman/opt/devkitpro/devkitARM/bin; do
+            echo "Checking $d..."
             if [ -f "$d/arm-none-eabi-gcc" ]; then
+              echo "FOUND arm-none-eabi-gcc at $d"
               TOOLCHAIN_DIR="$d"
               break
+            else
+              echo "NOT found at $d"
             fi
           done
 
           # Fallback: targeted search under /opt/devkitpro/
           if [ -z "$TOOLCHAIN_DIR" ]; then
-            echo "Not in known paths, searching /opt/devkitpro/..."
+            echo "=== STEP 6 DEBUG: Not in known paths, searching /opt/devkitpro/ ==="
             FOUND=$(sudo find /opt/devkitpro -name 'arm-none-eabi-gcc' \( -type f -o -type l \) 2>/dev/null | head -1)
+            echo "find /opt/devkitpro result: $FOUND"
             if [ -n "$FOUND" ]; then
               TOOLCHAIN_DIR=$(dirname "$FOUND")
+              echo "TOOLCHAIN_DIR set to $TOOLCHAIN_DIR from /opt/devkitpro search"
             fi
           fi
 
           # Last resort: full filesystem search
           if [ -z "$TOOLCHAIN_DIR" ]; then
-            echo "Not under /opt/devkitpro/, searching entire filesystem..."
+            echo "=== STEP 6 DEBUG: Not under /opt/devkitpro/, searching entire filesystem ==="
             FOUND=$(sudo find / -name 'arm-none-eabi-gcc' \( -type f -o -type l \) 2>/dev/null | head -1)
+            echo "find / result: $FOUND"
             if [ -n "$FOUND" ]; then
               TOOLCHAIN_DIR=$(dirname "$FOUND")
+              echo "TOOLCHAIN_DIR set to $TOOLCHAIN_DIR from full filesystem search"
             fi
           fi
+
+          echo "=== STEP 6 DEBUG: Final TOOLCHAIN_DIR=$TOOLCHAIN_DIR ==="
 
           if [ -z "$TOOLCHAIN_DIR" ]; then
             echo "arm-none-eabi-gcc not found anywhere!"; exit 1
           fi
 
           echo "TOOLCHAIN_DIR=$TOOLCHAIN_DIR"
+          echo "=== STEP 6 DEBUG: Directory listing ==="
           ls -la "$TOOLCHAIN_DIR"/ | head -40
 
           # Verify the binary exists and is executable
+          echo "=== STEP 6 DEBUG: Testing if arm-none-eabi-gcc is executable ==="
           test -x "$TOOLCHAIN_DIR/arm-none-eabi-gcc" || {
             echo "arm-none-eabi-gcc not executable at $TOOLCHAIN_DIR/arm-none-eabi-gcc"
             ls -la "$TOOLCHAIN_DIR/arm-none-eabi-gcc"
             exit 1
           }
+          echo "arm-none-eabi-gcc is executable"
 
           # Create armv6k-3ds-* symlinks if missing
+          echo "=== STEP 6 DEBUG: Creating armv6k-3ds-* symlinks ==="
           sudo bash -c "
             for f in $TOOLCHAIN_DIR/arm-none-eabi-*; do
               base=\$(basename "\$f")
@@ -172,19 +188,25 @@ jobs:
               ln -sf "\$f" "$TOOLCHAIN_DIR/\$armv6k"
             done
           "
+          echo "=== STEP 6 DEBUG: armv6k-3ds-* symlinks ==="
           ls -la "$TOOLCHAIN_DIR"/armv6k-3ds-* 2>/dev/null | head -30
 
           # Symlink into /usr/local/bin (always on PATH in GH Actions)
+          echo "=== STEP 6 DEBUG: Symlinking to /usr/local/bin ==="
           sudo ln -sf "$TOOLCHAIN_DIR/armv6k-3ds-gcc" /usr/local/bin/armv6k-3ds-gcc
           sudo ln -sf "$TOOLCHAIN_DIR/armv6k-3ds-g++" /usr/local/bin/armv6k-3ds-g++
 
           export PATH="/usr/local/bin:$TOOLCHAIN_DIR:$PATH"
           echo "PATH=$PATH"
+          echo "=== STEP 6 DEBUG: Running which ==="
           which armv6k-3ds-gcc armv6k-3ds-g++
+          echo "=== STEP 6 DEBUG: Running --version ==="
           armv6k-3ds-gcc --version | head -1
           armv6k-3ds-g++ --version | head -1
+          echo "=== STEP 6 DEBUG: Checking libctru ==="
           test -f /opt/devkitpro/libctru/include/3ds.h && echo "libctru OK"
           test -f /opt/devkitpro/portlibs/3ds/lib/libctru.a && echo "libctru.a OK"
+          echo "=== STEP 6 DEBUG: Toolchain verification complete ==="
 
       - name: Configure CMake (3DS)
         env:
