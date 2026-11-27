@@ -79,19 +79,14 @@ jobs:
           # devkitPro packages use arm-none-eabi-* naming; the 3DS toolchain
           # needs armv6k-3ds-* (see toolchain/3ds.cmake line 28). Create symlinks.
           # dkp-pacman may install to its own root (/opt/devkitpro/pacman/...),
-          # so find where arm-none-eabi-gcc actually landed.
-          TOOLCHAIN_DIR=""
-          for d in \
-            /opt/devkitpro/devkitARM/bin \
-            /opt/devkitpro/pacman/opt/devkitpro/devkitARM/bin; do
-            if [ -f "$d/arm-none-eabi-gcc" ]; then
-              TOOLCHAIN_DIR="$d"
-              break
-            fi
-          done
-          if [ -z "$TOOLCHAIN_DIR" ]; then
+          # so search the whole filesystem for arm-none-eabi-gcc.
+          TOOLCHAIN_BIN=$(sudo find / -name 'arm-none-eabi-gcc' \( -type f -o -type l \) 2>/dev/null | head -1)
+          if [ -z "$TOOLCHAIN_BIN" ]; then
             echo "arm-none-eabi-gcc not found after install!"; exit 1
           fi
+          TOOLCHAIN_DIR=$(dirname "$TOOLCHAIN_BIN")
+          echo "TOOLCHAIN_DIR=$TOOLCHAIN_DIR"
+          ls -la "$TOOLCHAIN_DIR"/arm-none-eabi-* 2>/dev/null | head -30
 
           sudo bash -c "
             for f in $TOOLCHAIN_DIR/arm-none-eabi-*; do
@@ -100,28 +95,35 @@ jobs:
               ln -sf "\$f" "$TOOLCHAIN_DIR/\$armv6k"
             done
           "
-
-          # Debug: show what was installed
-          echo "TOOLCHAIN_DIR=$TOOLCHAIN_DIR"
-          ls -la "$TOOLCHAIN_DIR"/arm-none-eabi-* 2>/dev/null | head -30
           ls -la "$TOOLCHAIN_DIR"/armv6k-3ds-* 2>/dev/null | head -30
 
-          # Persist TOOLCHAIN_DIR to a file (more reliable than GITHUB_PATH alone)
+          # Also symlink into /usr/local/bin (always on PATH in GH Actions)
+          sudo ln -sf "$TOOLCHAIN_DIR/armv6k-3ds-gcc" /usr/local/bin/armv6k-3ds-gcc
+          sudo ln -sf "$TOOLCHAIN_DIR/armv6k-3ds-g++" /usr/local/bin/armv6k-3ds-g++
+
           echo "$TOOLCHAIN_DIR" > /tmp/toolchain_dir
           echo "$TOOLCHAIN_DIR" >> $GITHUB_PATH
 
       - name: Verify toolchain
         run: |
           set -x
-          # Read toolchain dir from persisted file (GITHUB_PATH can be unreliable)
-          TOOLCHAIN_DIR=$(cat /tmp/toolchain_dir 2>/dev/null || echo "")
-          echo "TOOLCHAIN_DIR=$TOOLCHAIN_DIR"
-          export PATH="$TOOLCHAIN_DIR:$PATH"
           echo "PATH=$PATH"
-          # Verify symlinks exist directly
-          test -x "$TOOLCHAIN_DIR/armv6k-3ds-gcc" || { echo "armv6k-3ds-gcc not found or not executable!"; ls -la "$TOOLCHAIN_DIR/"; exit 1; }
-          test -x "$TOOLCHAIN_DIR/armv6k-3ds-g++" || { echo "armv6k-3ds-g++ not found or not executable!"; ls -la "$TOOLCHAIN_DIR/"; exit 1; }
-          # Also verify via which
+          # Find the toolchain directory (read from persisted file, fall back to search)
+          TOOLCHAIN_DIR=$(cat /tmp/toolchain_dir 2>/dev/null || echo "")
+          if [ -z "$TOOLCHAIN_DIR" ] || [ ! -x "$TOOLCHAIN_DIR/armv6k-3ds-gcc" ]; then
+            echo "Toolchain dir from file not valid, searching filesystem..."
+            FOUND=$(sudo find / \( -name 'armv6k-3ds-gcc' -o -name 'arm-none-eabi-gcc' \) \( -type f -o -type l \) 2>/dev/null | head -1)
+            if [ -n "$FOUND" ]; then
+              TOOLCHAIN_DIR=$(dirname "$FOUND")
+            fi
+          fi
+          echo "TOOLCHAIN_DIR=$TOOLCHAIN_DIR"
+          test -x "$TOOLCHAIN_DIR/armv6k-3ds-gcc" || { echo "armv6k-3ds-gcc not found!"; exit 1; }
+          test -x "$TOOLCHAIN_DIR/armv6k-3ds-g++" || { echo "armv6k-3ds-g++ not found!"; exit 1; }
+          # Ensure /usr/local/bin symlinks exist so 'which' works
+          sudo ln -sf "$TOOLCHAIN_DIR/armv6k-3ds-gcc" /usr/local/bin/armv6k-3ds-gcc
+          sudo ln -sf "$TOOLCHAIN_DIR/armv6k-3ds-g++" /usr/local/bin/armv6k-3ds-g++
+          export PATH="/usr/local/bin:$TOOLCHAIN_DIR:$PATH"
           which armv6k-3ds-gcc armv6k-3ds-g++
           armv6k-3ds-gcc --version | head -1
           armv6k-3ds-g++ --version | head -1
