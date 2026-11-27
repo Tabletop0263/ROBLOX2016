@@ -1,6 +1,13 @@
 cmake_minimum_required(VERSION 3.5 FATAL_ERROR)
 
+message(STATUS "=== CMAKE DEBUG: Starting CMakeLists.txt ===")
+message(STATUS "=== CMAKE DEBUG: CMAKE_SYSTEM_NAME=${CMAKE_SYSTEM_NAME}")
+message(STATUS "=== CMAKE DEBUG: _3DS=${_3DS}")
+message(STATUS "=== CMAKE DEBUG: CONTRIB_PATH=${CONTRIB_PATH}")
+message(STATUS "=== CMAKE DEBUG: RBX_STL_INCLUDE_DIRS=${RBX_STL_INCLUDE_DIRS}")
+
 project(roblox C CXX ASM)
+message(STATUS "=== CMAKE DEBUG: After project(), UNIX=${UNIX}")
 
 if(NOT UNIX)
   message(FATAL_ERROR "Unsupported platform.")
@@ -8,6 +15,7 @@ endif(NOT UNIX)
 
 list(APPEND CMAKE_PREFIX_PATH "${CONTRIB_PATH}")
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake/Modules")
+message(STATUS "=== CMAKE DEBUG: After list(APPEND CMAKE_PREFIX_PATH), CONTRIB_PATH=${CONTRIB_PATH}")
 
 # Set the CONTRIB_PATH from ENV.
 if(NOT CONTRIB_PATH)
@@ -17,6 +25,8 @@ if(NOT CONTRIB_PATH)
   message(FATAL_ERROR "CONTRIB_PATH is not set")
 endif(NOT CONTRIB_PATH)
 file(TO_CMAKE_PATH "${CONTRIB_PATH}" CONTRIB_PATH)
+message(STATUS "=== CMAKE DEBUG: After CONTRIB_PATH resolution, CONTRIB_PATH=${CONTRIB_PATH}")
+
 message(STATUS "CONTRIB_PATH=${CONTRIB_PATH}")
 
 string(TOLOWER ${CMAKE_BUILD_TYPE} RBX_BUILD_TYPE)
@@ -67,6 +77,19 @@ include(Boost)
 include(FMOD)
 include(SSL)
 include(SDL2)
+message(STATUS "=== CMAKE DEBUG: About to include ListFilter ===")
+include(ListFilter)
+message(STATUS "=== CMAKE DEBUG: ListFilter included ===")
+include(IncludeProjectFiles)
+message(STATUS "=== CMAKE DEBUG: IncludeProjectFiles included ===")
+include(Boost)
+message(STATUS "=== CMAKE DEBUG: Boost included ===")
+include(FMOD)
+message(STATUS "=== CMAKE DEBUG: FMOD included ===")
+include(SSL)
+message(STATUS "=== CMAKE DEBUG: SSL included ===")
+include(SDL2)
+message(STATUS "=== CMAKE DEBUG: SDL2 included ===")
 
 if(NOT RBX_SETTINGS_INITIALIZED)
   if(UNIX)
@@ -115,9 +138,14 @@ if(${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
   endif()
 endif()
 
+message(STATUS "=== CMAKE DEBUG: About include_project_files at line 118 ===")
+message(STATUS "=== CMAKE DEBUG: CMAKE_SYSROOT=${CMAKE_SYSROOT}")
+message(STATUS "=== CMAKE DEBUG: RBX_STL_INCLUDE_DIRS=${RBX_STL_INCLUDE_DIRS}")
 include_project_files(SystemHeaders "${CMAKE_SYSROOT}/usr/include/*.h;${RBX_STL_INCLUDE_DIRS}")
+message(STATUS "=== CMAKE DEBUG: include_project_files done ===")
 
 # Add some subdirectories that should have CMakeLists.txt in them.
+message(STATUS "=== CMAKE DEBUG: About to add subdirectories ===")
 if(WIN32)
   add_subdirectory(DeviceCaps)
 endif(WIN32)
@@ -134,8 +162,10 @@ add_subdirectory(App.BulletPhysics)
 
 if(_3DS)
   add_subdirectory(3DS)
+message(STATUS "=== CMAKE DEBUG: add_subdirectory(3DS) ===")
 endif(_3DS)
 
+message(STATUS "=== CMAKE DEBUG: About to configure platform external dependencies ===")
 # Configure platform's external dependencies.
 if(UNIX)
   if(ANDROID)
