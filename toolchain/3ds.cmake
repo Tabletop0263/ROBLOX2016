@@ -14,7 +14,7 @@
 # =====================================================================
 
 # --- Target system -----------------------------------------------------
-set(CMAKE_SYSTEM_NAME Generic)
+set(CMAKE_SYSTEM_NAME Linux)
 set(CMAKE_SYSTEM_PROCESSOR armv6k)
 
 # Sysroot for cross-compilation (avoids try-compile failures)
