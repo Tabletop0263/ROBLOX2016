@@ -97,7 +97,7 @@ jobs:
             for f in $TOOLCHAIN_DIR/arm-none-eabi-*; do
               base=\$(basename "\$f")
               armv6k="armv6k-3ds-\${base#arm-none-eabi-}"
-              ln -sf "\$base" "$TOOLCHAIN_DIR/\$armv6k"
+              ln -sf "\$f" "$TOOLCHAIN_DIR/\$armv6k"
             done
           "
 
