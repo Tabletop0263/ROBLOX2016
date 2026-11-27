@@ -33,10 +33,9 @@ jobs:
 
       - name: Install devkitARM, libctru, and 3DS portlibs
         run: |
-          # dkp-pacman may be in /usr/local/bin which sudo doesn't always include
-          export PATH="/usr/local/bin:/opt/devkitpro/pacman/bin:$PATH"
-          which dkp-pacman || (echo "dkp-pacman not found, checking locations:"; ls /usr/local/bin/dkp* 2>/dev/null || true; ls /opt/devkitpro/pacman/bin/ 2>/dev/null || true)
-          sudo -E dkp-pacman -S --noconfirm devkitarm libctru 3ds-portlibs
+          # dkp-pacman is installed to /usr/local/bin by the official installer;
+          # sudo resets PATH so call it by absolute path.
+          sudo /usr/local/bin/dkp-pacman -S --noconfirm devkitarm libctru 3ds-portlibs
           echo "/opt/devkitpro/devkitARM/bin" >> $GITHUB_PATH
 
       - name: Verify toolchain
