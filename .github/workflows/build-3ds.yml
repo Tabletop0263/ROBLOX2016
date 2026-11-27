@@ -103,13 +103,25 @@ jobs:
 
           # Debug: show what was installed
           echo "TOOLCHAIN_DIR=$TOOLCHAIN_DIR"
-          ls -la "$TOOLCHAIN_DIR"/arm-none-eabi-* 2>/dev/null | head -20
-          ls -la "$TOOLCHAIN_DIR"/armv6k-3ds-* 2>/dev/null | head -20
+          ls -la "$TOOLCHAIN_DIR"/arm-none-eabi-* 2>/dev/null | head -30
+          ls -la "$TOOLCHAIN_DIR"/armv6k-3ds-* 2>/dev/null | head -30
 
+          # Persist TOOLCHAIN_DIR to a file (more reliable than GITHUB_PATH alone)
+          echo "$TOOLCHAIN_DIR" > /tmp/toolchain_dir
           echo "$TOOLCHAIN_DIR" >> $GITHUB_PATH
 
       - name: Verify toolchain
         run: |
+          set -x
+          # Read toolchain dir from persisted file (GITHUB_PATH can be unreliable)
+          TOOLCHAIN_DIR=$(cat /tmp/toolchain_dir 2>/dev/null || echo "")
+          echo "TOOLCHAIN_DIR=$TOOLCHAIN_DIR"
+          export PATH="$TOOLCHAIN_DIR:$PATH"
+          echo "PATH=$PATH"
+          # Verify symlinks exist directly
+          test -x "$TOOLCHAIN_DIR/armv6k-3ds-gcc" || { echo "armv6k-3ds-gcc not found or not executable!"; ls -la "$TOOLCHAIN_DIR/"; exit 1; }
+          test -x "$TOOLCHAIN_DIR/armv6k-3ds-g++" || { echo "armv6k-3ds-g++ not found or not executable!"; ls -la "$TOOLCHAIN_DIR/"; exit 1; }
+          # Also verify via which
           which armv6k-3ds-gcc armv6k-3ds-g++
           armv6k-3ds-gcc --version | head -1
           armv6k-3ds-g++ --version | head -1
