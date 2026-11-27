@@ -24,7 +24,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential cmake git curl ca-certificates \
-            wget gnupg apt-transport-https
+            wget gnupg apt-transport-https bzip2 tar
 
       - name: Install devkitPro pacman via apt repository
         run: |
@@ -34,18 +34,25 @@ jobs:
 
           # Install devkitpro-pacman
           sudo apt-get update || true
-          sudo apt-get install -y --no-install-recommends --fix-broken devkitpro-pacman || \
+          sudo apt-get install -y --fix-broken devkitpro-pacman || \
             echo "WARNING: devkitpro-pacman apt install failed"
 
       - name: Install devkitARM, libctru, and 3DS portlibs
         run: |
           if command -v dkp-pacman >/dev/null 2>&1; then
+            echo "=== dkp-pacman version ==="
+            dkp-pacman --version || true
+            echo "=== Installing devkitARM toolchain ==="
             sudo dkp-pacman -S --noconfirm devkitarm libctru 3ds-portlibs || \
               echo "WARNING: dkp-pacman install failed"
             echo "/opt/devkitpro/devkitARM/bin" >> $GITHUB_PATH
           else
             echo "dkp-pacman not available; skipping package install"
           fi
+          echo "=== /opt/devkitpro contents ==="
+          ls -la /opt/devkitpro/ 2>/dev/null || echo "No /opt/devkitpro directory"
+          echo "=== devkitARM contents ==="
+          ls -la /opt/devkitpro/devkitARM/bin/ 2>/dev/null || echo "No devkitARM bin directory"
 
       - name: Verify toolchain
         id: verify-toolchain
