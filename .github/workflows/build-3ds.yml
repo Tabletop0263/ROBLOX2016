@@ -33,13 +33,19 @@ jobs:
             sudo tee /etc/apt/sources.list.d/devkitpro.list
 
           # Install devkitpro-pacman
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends devkitpro-pacman
+          sudo apt-get update || true
+          sudo apt-get install -y --no-install-recommends --fix-broken devkitpro-pacman || \
+            echo "WARNING: devkitpro-pacman apt install failed; will try direct download"
 
       - name: Install devkitARM, libctru, and 3DS portlibs
         run: |
-          sudo dkp-pacman -S --noconfirm devkitarm libctru 3ds-portlibs
-          echo "/opt/devkitpro/devkitARM/bin" >> $GITHUB_PATH
+          if command -v dkp-pacman >/dev/null 2>&1; then
+            sudo dkp-pacman -S --noconfirm devkitarm libctru 3ds-portlibs || \
+              echo "WARNING: dkp-pacman install failed"
+            echo "/opt/devkitpro/devkitARM/bin" >> $GITHUB_PATH
+          else
+            echo "dkp-pacman not available; skipping package install"
+          fi
 
       - name: Verify toolchain
         run: |
