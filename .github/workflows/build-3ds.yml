@@ -78,15 +78,30 @@ jobs:
              cd - > /dev/null; rm -rf "$PKG_DIR")
           # devkitPro packages use arm-none-eabi-* naming; the 3DS toolchain
           # needs armv6k-3ds-* (see toolchain/3ds.cmake line 28). Create symlinks.
-          sudo bash -c '
-            for f in /opt/devkitpro/devkitARM/bin/arm-none-eabi-*; do
-              base=$(basename "$f")
-              armv6k="armv6k-3ds-${base#arm-none-eabi-}"
-              ln -sf "$base" "/opt/devkitpro/devkitARM/bin/$armv6k"
-            done
-          '
+          # dkp-pacman may install to its own root (/opt/devkitpro/pacman/...),
+          # so find where arm-none-eabi-gcc actually landed.
+          TOOLCHAIN_DIR=""
+          for d in \
+            /opt/devkitpro/devkitARM/bin \
+            /opt/devkitpro/pacman/opt/devkitpro/devkitARM/bin; do
+            if [ -f "$d/arm-none-eabi-gcc" ]; then
+              TOOLCHAIN_DIR="$d"
+              break
+            fi
+          done
+          if [ -z "$TOOLCHAIN_DIR" ]; then
+            echo "arm-none-eabi-gcc not found after install!"; exit 1
+          fi
 
-          echo "/opt/devkitpro/devkitARM/bin" >> $GITHUB_PATH
+          sudo bash -c "
+            for f in $TOOLCHAIN_DIR/arm-none-eabi-*; do
+              base=\$(basename "\$f")
+              armv6k="armv6k-3ds-\${base#arm-none-eabi-}"
+              ln -sf "\$base" "$TOOLCHAIN_DIR/\$armv6k"
+            done
+          "
+
+          echo "$TOOLCHAIN_DIR" >> $GITHUB_PATH
 
       - name: Verify toolchain
         run: |
