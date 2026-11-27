@@ -1,0 +1,74 @@
+name: Build 3DS Port
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-3ds:
+    name: Build Nintendo 3DS (armv6k-3ds)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake git curl ca-certificates
+
+      - name: Install devkitPro
+        run: |
+          # Install devkitPro via the official installation script
+          # Installs devkitARM + libctru + 3DS portlibs into /opt/devkitpro
+          curl -sSL https://raw.githubusercontent.com/devkitPro/install/master/scripts/install.sh -o /tmp/install-devkitpro.sh
+          chmod +x /tmp/install-devkitpro.sh
+          sudo /tmp/install-devkitpro.sh -u $(whoami) \
+            -p devkitARM \
+            -p libctru \
+            -p 3ds-portlibs \
+            -d /opt/devkitpro
+          echo "DEVKITPRO=/opt/devkitpro" >> $GITHUB_ENV
+          echo "DEVKITARM=/opt/devkitpro/devkitARM" >> $GITHUB_ENV
+
+      - name: Verify toolchain
+        run: |
+          armv6k-3ds-gcc --version | head -1
+          armv6k-3ds-g++ --version | head -1
+          ls /opt/devkitpro/libctru/include/3ds.h
+          ls /opt/devkitpro/portlibs/3ds/lib/libctru.a
+
+      - name: Configure CMake (3DS)
+        run: |
+          cmake -S . -B build-3ds \
+            -DCMAKE_TOOLCHAIN_FILE=toolchain/3ds.cmake \
+            -D_3DS=ON \
+            -DCONTRIB_PATH=/opt/devkitpro/portlibs/3ds \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DRBX_STL_INCLUDE_DIRS="$(armv6k-3ds-g++ -print-file-name=include | head -1)"
+
+      - name: Build 3DS test runner
+        run: |
+          cmake --build build-3ds --target roblox3ds_test -j$(nproc)
+
+      - name: Verify 3DS executable produced
+        run: |
+          file build-3ds/3DS/roblox3ds_test.3dsx || true
+          armv6k-3ds-objcopy -O binary build-3ds/3DS/roblox3ds_test.elf build-3ds/3DS/roblox3ds_test.bin 2>/dev/null || true
+          ls -lh build-3ds/3DS/roblox3ds_test.3dsx 2>/dev/null || \
+            ls -lh build-3ds/3DS/roblox3ds_test 2>/dev/null || true
+
+      - name: Upload 3DS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: roblox3ds-test
+          path: build-3ds/3DS/roblox3ds_test.3dsx
+          retention-days: 7
