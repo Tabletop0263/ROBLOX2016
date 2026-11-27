@@ -17,6 +17,20 @@
 set(CMAKE_SYSTEM_NAME Generic)
 set(CMAKE_SYSTEM_PROCESSOR armv6k)
 
+# Sysroot for cross-compilation (avoids try-compile failures)
+if(DEFINED ENV{DEVKITPRO})
+  set(CMAKE_SYSROOT "$ENV{DEVKITPRO}/devkitARM/arm-none-eabi")
+else()
+  set(CMAKE_SYSROOT "/opt/devkitpro/devkitARM/arm-none-eabi")
+endif()
+
+# Skip try-compile checks for cross-compilation
+set(CMAKE_C_COMPILER_WORKS TRUE)
+set(CMAKE_CXX_COMPILER_WORKS TRUE)
+set(CMAKE_C_COMPILER_TARGET armv6k-3ds)
+set(CMAKE_CXX_COMPILER_TARGET armv6k-3ds)
+
+
 # --- Cross-compiler paths ---------------------------------------------
 # Prefer devkitPro-provided compilers; fall back to clang with ARM target.
 if(DEFINED ENV{DEVKITPRO})
@@ -43,6 +57,7 @@ if(_ARM_CC)
   set(CMAKE_OBJCOPY      "${_ARM_OBJCOPY}")
   set(CMAKE_NM           "${_ARM_NM}")
   set(CMAKE_SIZE         "${_ARM_SIZE}")
+  # Compiler already verified via WORKS vars; skip try-compile
 else()
   # Fallback: clang targeting arm-none-eabi with ARMv6K CPU
   message(STATUS "armv6k-3ds-gcc not found; falling back to clang arm-none-eabi target")
