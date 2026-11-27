@@ -30,24 +30,13 @@ jobs:
         run: |
           # Download and run the official devkitPro pacman installer
           wget -qO- https://apt.devkitpro.org/install-devkitpro-pacman | sudo bash
+          # Verify dkp-pacman was actually installed
+          test -x /usr/bin/dkp-pacman || { echo "dkp-pacman not installed!"; exit 1; }
 
       - name: Install devkitARM, libctru, and 3DS portlibs
         run: |
-          # Find dkp-pacman installed by the official devkitPro apt package
-          DKPPACMAN=""
-          for p in /usr/local/bin/dkp-pacman /usr/bin/dkp-pacman /opt/devkitpro/pacman/bin/dkp-pacman; do
-            if [ -x "$p" ]; then DKPPACMAN="$p"; break; fi
-          done
-          # Fallback: query what the package actually installed
-          if [ -z "$DKPPACMAN" ]; then
-            DKPPACMAN=$(dpkg -L devkitpro-pacman 2>/dev/null | grep -E '/dkp-pacman$' | head -1)
-          fi
-          if [ -z "$DKPPACMAN" ]; then
-            echo "dkp-pacman not found!"; ls -la /usr/local/bin/dkp* /usr/bin/dkp* /opt/devkitpro/pacman/bin/ 2>/dev/null || true
-            dpkg -L devkitpro-pacman 2>/dev/null || true
-            exit 1
-          fi
-          sudo "$DKPPACMAN" -S --noconfirm devkitarm libctru 3ds-portlibs
+          # Official installer puts dkp-pacman at /usr/bin/dkp-pacman
+          sudo /usr/bin/dkp-pacman -S --noconfirm devkitarm libctru 3ds-portlibs
           echo "/opt/devkitpro/devkitARM/bin" >> $GITHUB_PATH
 
       - name: Verify toolchain
