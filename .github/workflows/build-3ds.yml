@@ -101,6 +101,11 @@ jobs:
             done
           "
 
+          # Debug: show what was installed
+          echo "TOOLCHAIN_DIR=$TOOLCHAIN_DIR"
+          ls -la "$TOOLCHAIN_DIR"/arm-none-eabi-* 2>/dev/null | head -20
+          ls -la "$TOOLCHAIN_DIR"/armv6k-3ds-* 2>/dev/null | head -20
+
           echo "$TOOLCHAIN_DIR" >> $GITHUB_PATH
 
       - name: Verify toolchain
