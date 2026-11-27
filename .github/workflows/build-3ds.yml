@@ -43,14 +43,39 @@ jobs:
       - name: Install devkitARM, libctru, and 3DS portlibs
         run: |
           # dkp-pacman installs at /usr/bin/dkp-pacman
-          # pkg.devkitpro.org returns 403 on GH Actions runners (Cloudflare);
-          # retry with full browser headers for direct package download
+          # pkg.devkitpro.org returns 403 on GH Actions runners (Cloudflare),
+          # so try pacman first, then fall back to direct downloads with
+          # full browser headers (pkg.devkitpro.org works with browser UA).
           sudo /usr/bin/dkp-pacman -Sy --noconfirm || true
-          sudo /usr/bin/dkp-pacman -S --noconfirm --needed 3ds-dev || \
-            (echo "pacman repos blocked, trying direct download...";
-             curl -fsSL -H 'User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:109.0) Gecko/20100101 Firefox/115.0' \
-              -H 'Accept: */*' \
-              -o /tmp/devkitarm.pkg.tar.zst https://pkg.devkitpro.org/packages/linux/x86_64/devkitarm-r56-1-any.pkg.tar.zst)
+          sudo /usr/bin/dkp-pacman -S --noconfirm --needed devkitARM libctru || \
+            (echo "pacman repos blocked, downloading devkitARM packages directly...";
+             PKG_DIR=$(mktemp -d);
+             cd "$PKG_DIR";
+             for pkg in \
+               devkitARM-r68-1-any.pkg.tar.zst \
+               devkitarm-binutils-2.46.0-1-x86_64.pkg.tar.zst \
+               devkitarm-gcc-16.1.0-1-x86_64.pkg.tar.zst \
+               devkitarm-newlib-4.6.0.20260123-5-any.pkg.tar.zst \
+               libctru-2.7.1-1-any.pkg.tar.zst; do
+               case "$pkg" in
+                 *-x86_64.pkg.tar.zst)
+                   URL="https://pkg.devkitpro.org/packages/linux/x86_64/$pkg";;
+                 *)
+                   URL="https://pkg.devkitpro.org/packages/$pkg";;
+               esac
+               echo "Downloading $pkg...";
+               curl -fsSL --max-time 120 \
+                 -H 'User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:109.0) Gecko/20100101 Firefox/115.0' \
+                 -H 'Accept: */*' \
+                 -o "$pkg" "$URL" || { echo "Failed to download $pkg"; exit 1; };
+             done;
+             sudo /usr/bin/dkp-pacman -U --noconfirm *.pkg.tar.zst || \
+               (echo "dkp-pacman -U failed, extracting manually...";
+                sudo tar -I zstd -xvf devkitARM-r68-1-any.pkg.tar.zst -C / --exclude=./etc --exclude=./usr/share;
+                for pkg in devkitarm-binutils-*.pkg.tar.zst devkitarm-gcc-*.pkg.tar.zst devkitarm-newlib-*.pkg.tar.zst libctru-*.pkg.tar.zst; do
+                  sudo tar -I zstd -xvf "$pkg" -C /;
+                done);
+             cd - > /dev/null; rm -rf "$PKG_DIR")
           echo "/opt/devkitpro/devkitARM/bin" >> $GITHUB_PATH
 
       - name: Verify toolchain
