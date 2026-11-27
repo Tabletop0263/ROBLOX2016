@@ -28,9 +28,8 @@ jobs:
 
       - name: Install devkitPro pacman via apt repository
         run: |
-          # Add devkitPro GPG key to trusted keyring
-          wget -qO- https://apt.devkitpro.org/devkitpro-pub.gpg | \
-            sudo tee /etc/apt/trusted.gpg.d/devkitpro.gpg > /dev/null
+          # Add devkitPro GPG key to apt trusted keys
+          wget -qO- https://apt.devkitpro.org/devkitpro-pub.gpg | sudo apt-key add -
 
           # Add devkitPro apt repository
           echo "deb https://apt.devkitpro.org stable main" | \
