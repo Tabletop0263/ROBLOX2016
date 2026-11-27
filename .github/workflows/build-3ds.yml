@@ -44,7 +44,7 @@ jobs:
         run: |
           # dkp-pacman installs at /usr/bin/dkp-pacman
           sudo /usr/bin/dkp-pacman -Sy
-          sudo /usr/bin/dkp-pacman -S --noconfirm devkitarm libctru
+          sudo /usr/bin/dkp-pacman -S --noconfirm 3ds-dev
           echo "/opt/devkitpro/devkitARM/bin" >> $GITHUB_PATH
 
       - name: Verify toolchain
