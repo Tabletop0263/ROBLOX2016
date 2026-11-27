@@ -29,10 +29,10 @@ jobs:
       - name: Install devkitPro pacman (inlined official steps)
         run: |
           # Inlined from https://apt.devkitpro.org/install-devkitpro-pacman
-          # (remote fetch returns 403 on GitHub Actions runners)
           sudo apt-get install -y --no-install-recommends apt-transport-https gnupg
           sudo mkdir -p /usr/share/keyring
-          wget -q -O /usr/share/keyring/devkitpro-pub.gpg https://apt.devkitpro.org/devkitpro-pub.gpg
+          curl -fsSL -A 'Mozilla/5.0 (X11; Linux x86_64)' \
+            -o /usr/share/keyring/devkitpro-pub.gpg https://apt.devkitpro.org/devkitpro-pub.gpg
           echo 'deb [signed-by=/usr/share/keyring/devkitpro-pub.gpg] https://apt.devkitpro.org stable main' \
             | sudo tee /etc/apt/sources.list.d/devkitpro.list
           sudo apt-get update
