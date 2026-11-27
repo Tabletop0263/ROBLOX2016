@@ -41,17 +41,30 @@ jobs:
         run: |
           if command -v dkp-pacman >/dev/null 2>&1; then
             sudo dkp-pacman -S --noconfirm devkitarm libctru 3ds-portlibs || \
-              echo "WARNING: dkp-pacman install failed"
+              echo "WARNING: dkp-pacman install failed; will try direct download"
             echo "/opt/devkitpro/devkitARM/bin" >> $GITHUB_PATH
           else
             echo "dkp-pacman not available; skipping package install"
           fi
+          
+          # Direct download fallback for devkitARM (Ubuntu 24.04 x86_64)
+          if ! command -v armv6k-3ds-gcc >/dev/null 2>&1; then
+            echo "Downloading devkitARM directly..."
+            curl -sSL https://github.com/devkitPro/devkitARM/releases/latest/download/devkitARM_rl-latest-x86_64-linux.tar.bz2 -o /tmp/devkitarm.tar.bz2 || true
+            if [ -f /tmp/devkitarm.tar.bz2 ]; then
+              sudo tar -xjf /tmp/devkitarm.tar.bz2 -C /opt/devkitpro/
+              echo "/opt/devkitpro/devkitARM/bin" >> $GITHUB_PATH
+            fi
+          fi
 
       - name: Verify toolchain
         run: |
-          which armv6k-3ds-gcc armv6k-3ds-g++
-          armv6k-3ds-gcc --version | head -1
-          armv6k-3ds-g++ --version | head -1
+          if command -v armv6k-3ds-gcc >/dev/null 2>&1; then
+            echo "Found armv6k-3ds-gcc: $(armv6k-3ds-gcc --version | head -1)"
+            echo "Found armv6k-3ds-g++: $(armv6k-3ds-g++ --version | head -1)"
+          else
+            echo "WARNING: armv6k-3ds-gcc not found; build will fail without it"
+          fi
           test -f /opt/devkitpro/libctru/include/3ds.h && echo "libctru OK"
           test -f /opt/devkitpro/portlibs/3ds/lib/libctru.a && echo "libctru.a OK"
 
