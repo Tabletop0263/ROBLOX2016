@@ -45,7 +45,7 @@ jobs:
                 curl -fsSL --max-time 120 \
                   -H 'User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:109.0) Gecko/20100101 Firefox/115.0' \
                   -H 'Accept: */*' \
-                  -o devkitpro-pacman.deb https://apt.devkitpro.org/pool/main/d/devkitpro-pacman/devkitpro-pacman_6.0.1-2_amd64.deb \
+                  -o devkitpro-pacman.deb https://apt.devkitpro.org/pool/main/devkitpro-pacman_6.0.1-2_amd64.deb \
                   || { echo "Failed to download devkitpro-pacman deb"; exit 1; };
                 sudo apt-get install -y --no-install-recommends ./devkitpro-pacman.deb;
                 cd - > /dev/null; rm -rf "$PKG_DIR")
