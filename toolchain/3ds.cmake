@@ -25,10 +25,8 @@ else()
 endif()
 
 # Skip try-compile checks for cross-compilation
-set(CMAKE_C_COMPILER_WORKS TRUE)
-set(CMAKE_CXX_COMPILER_WORKS TRUE)
-set(CMAKE_C_COMPILER_TARGET armv6k-3ds)
-set(CMAKE_CXX_COMPILER_TARGET armv6k-3ds)
+set(CMAKE_C_COMPILER_WORKS TRUE CACHE INTERNAL "" FORCE)
+set(CMAKE_CXX_COMPILER_WORKS TRUE CACHE INTERNAL "" FORCE)
 
 
 # --- Cross-compiler paths ---------------------------------------------

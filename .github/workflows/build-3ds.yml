@@ -239,8 +239,7 @@ jobs:
             -DCMAKE_TOOLCHAIN_FILE=toolchain/3ds.cmake \
             -D_3DS=ON \
             -DCONTRIB_PATH=/opt/devkitpro/portlibs/3ds \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DRBX_STL_INCLUDE_DIRS="$RBX_STL_DIR"
+            -DCMAKE_BUILD_TYPE=Release
 
       - name: Build 3DS test runner
         run: |
