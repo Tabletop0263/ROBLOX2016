@@ -108,22 +108,31 @@ jobs:
         run: |
           set -x
           echo "PATH=$PATH"
-          # Find the toolchain directory (read from persisted file, fall back to search)
-          TOOLCHAIN_DIR=$(cat /tmp/toolchain_dir 2>/dev/null || echo "")
-          if [ -z "$TOOLCHAIN_DIR" ] || [ ! -x "$TOOLCHAIN_DIR/armv6k-3ds-gcc" ]; then
-            echo "Toolchain dir from file not valid, searching filesystem..."
-            FOUND=$(sudo find / \( -name 'armv6k-3ds-gcc' -o -name 'arm-none-eabi-gcc' \) \( -type f -o -type l \) 2>/dev/null | head -1)
-            if [ -n "$FOUND" ]; then
-              TOOLCHAIN_DIR=$(dirname "$FOUND")
-            fi
+          # Self-contained: find the toolchain on the filesystem
+          FOUND=$(sudo find / \( -name 'armv6k-3ds-gcc' -o -name 'arm-none-eabi-gcc' \) \( -type f -o -type l \) 2>/dev/null | head -1)
+          if [ -z "$FOUND" ]; then
+            echo "No ARM toolchain found on filesystem!"; exit 1
           fi
+          TOOLCHAIN_DIR=$(dirname "$FOUND")
           echo "TOOLCHAIN_DIR=$TOOLCHAIN_DIR"
-          test -x "$TOOLCHAIN_DIR/armv6k-3ds-gcc" || { echo "armv6k-3ds-gcc not found!"; exit 1; }
-          test -x "$TOOLCHAIN_DIR/armv6k-3ds-g++" || { echo "armv6k-3ds-g++ not found!"; exit 1; }
-          # Ensure /usr/local/bin symlinks exist so 'which' works
+          test -x "$TOOLCHAIN_DIR/arm-none-eabi-gcc" || { echo "arm-none-eabi-gcc not found at $TOOLCHAIN_DIR"; exit 1; }
+
+          # Create armv6k-3ds-* symlinks if missing
+          sudo bash -c "
+            for f in $TOOLCHAIN_DIR/arm-none-eabi-*; do
+              base=\$(basename "\$f")
+              armv6k="armv6k-3ds-\${base#arm-none-eabi-}"
+              ln -sf "\$f" "$TOOLCHAIN_DIR/\$armv6k"
+            done
+          "
+          ls -la "$TOOLCHAIN_DIR"/armv6k-3ds-* 2>/dev/null | head -30
+
+          # Symlink into /usr/local/bin (always on PATH in GH Actions)
           sudo ln -sf "$TOOLCHAIN_DIR/armv6k-3ds-gcc" /usr/local/bin/armv6k-3ds-gcc
           sudo ln -sf "$TOOLCHAIN_DIR/armv6k-3ds-g++" /usr/local/bin/armv6k-3ds-g++
+
           export PATH="/usr/local/bin:$TOOLCHAIN_DIR:$PATH"
+          echo "PATH=$PATH"
           which armv6k-3ds-gcc armv6k-3ds-g++
           armv6k-3ds-gcc --version | head -1
           armv6k-3ds-g++ --version | head -1
