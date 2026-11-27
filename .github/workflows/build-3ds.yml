@@ -222,6 +222,7 @@ jobs:
           DEVKITPRO: /opt/devkitpro
           DEVKITARM: /opt/devkitpro/devkitARM
         run: |
+          set -x
           echo "=== STEP 7 DEBUG: Environment ==="
           echo "PATH=$PATH"
           echo "DEVKITPRO=$DEVKITPRO"
@@ -231,7 +232,7 @@ jobs:
           armv6k-3ds-g++ --version | head -1 || true
           echo "=== STEP 7 DEBUG: Computing RBX_STL_INCLUDE_DIRS ==="
           RBX_STL_DIR=$(armv6k-3ds-g++ -print-file-name=include | head -1)
-          echo "RBX_STL_INCLUDE_DIRS=$RBX_STL_DIR"
+          echo "RBX_STL_INCLUDE_DIRS=[$RBX_STL_DIR]"
           echo "=== STEP 7 DEBUG: Running cmake ==="
           cmake -S . -B build-3ds \
             -DCMAKE_TOOLCHAIN_FILE=toolchain/3ds.cmake \
