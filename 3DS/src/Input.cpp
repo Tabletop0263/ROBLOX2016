@@ -45,16 +45,25 @@ bool keyReleased(u32 key)
 
 void circlePad(float &dx, float &dy)
 {
+    // The circle pad is already centred on 0 and reaches about +/-156
+    // (the old "- 128" shifted the neutral position to -1.0).
     circlePosition pos;
     hidCircleRead(&pos);
-    dx = (pos.dx - 128) / 128.0f;
-    dy = (pos.dy - 128) / 128.0f;
+    dx = pos.dx / 156.0f;
+    dy = pos.dy / 156.0f;
+    if (dx >  1.0f) dx =  1.0f;
+    if (dx < -1.0f) dx = -1.0f;
+    if (dy >  1.0f) dy =  1.0f;
+    if (dy < -1.0f) dy = -1.0f;
 }
 
 bool touch(touchPosition &pos)
 {
+    // hidTouchRead() keeps returning the last position after release, so ask
+    // the key state whether the screen is actually being touched.
+    if (!(hidKeysHeld() & KEY_TOUCH)) return false;
     hidTouchRead(&pos);
-    return pos.px > 0 || pos.py > 0;
+    return true;
 }
 
 } // namespace Input

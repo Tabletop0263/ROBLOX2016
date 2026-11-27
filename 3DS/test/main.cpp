@@ -133,14 +133,15 @@ int main(int argc, char **argv)
 {
     // Initialize platform services
     if (!Platform::init())
-    {
-        printf("Failed to initialize platform services.\n");
         return 1;
-    }
 
-    Audio::init();
+    // Without a console, printf() output never reaches the screen.
+    consoleInit(GFX_TOP, nullptr);
+
+    // Audio needs sdmc:/3ds/dspfirm.cdc; a failure must not abort the tests.
+    if (!Audio::init())   printf("Audio unavailable (no DSP firmware?)\n");
     Input::init();
-    Network::init();
+    if (!Network::init()) printf("Network unavailable\n");
 
     printf("ROBLOX2016 for Nintendo 3DS — Test Runner\n");
     printf("Build: %s %s\n", __DATE__, __TIME__);

@@ -5,6 +5,7 @@ on:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -14,240 +15,66 @@ jobs:
   build-3ds:
     name: Build Nintendo 3DS (armv6k-3ds)
     runs-on: ubuntu-latest
+    # Official devkitPro image: devkitARM, libctru and dkp-pacman are already
+    # installed, so there is no need to download .deb/.zst files from
+    # apt.devkitpro.org / pkg.devkitpro.org (which return 403 to CI runners).
+    container: devkitpro/devkitarm:latest
+
+    env:
+      DEVKITPRO: /opt/devkitpro
+      DEVKITARM: /opt/devkitpro/devkitARM
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install system dependencies
+      - name: Install build tools and 3DS libraries
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential cmake git curl ca-certificates \
-            wget gnupg apt-transport-https bzip2 tar
+          apt-get update
+          apt-get install -y --no-install-recommends cmake make ninja-build
+          # 3ds-dev: libctru, citro2d/3d, portlibs; 3dstools: 3dsxtool/smdhtool
+          dkp-pacman -Syu --noconfirm
+          dkp-pacman -S --noconfirm --needed 3ds-dev 3dstools
 
-      - name: Install devkitPro pacman (inlined official steps)
+      - name: Provide armv6k-3ds-* tool names
+        # toolchain/3ds.cmake looks up armv6k-3ds-{gcc,g++,gcc-ar,strip,ranlib,
+        # objcopy,nm,size}. If any is missing it silently falls back to the
+        # host compiler, which then fails at link time (crt0.o / -lc missing).
         run: |
-          # Inlined from https://apt.devkitpro.org/install-devkitpro-pacman
-          # apt.devkitpro.org returns 403 on GH Actions runners (Cloudflare),
-          # so try apt first, then fall back to direct .deb download with
-          # full browser headers (apt.devkitpro.org works with browser UA).
-          sudo apt-get install -y --no-install-recommends apt-transport-https gnupg
-          sudo mkdir -p /usr/share/keyring
-          # Download GPG key (best effort; direct deb install below does not need repo signatures)
-          curl -fsSL --max-time 60 \
-            -H 'User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:109.0) Gecko/20100101 Firefox/115.0' \
-            -o /usr/share/keyring/devkitpro-pub.gpg https://apt.devkitpro.org/devkitpro-pub.gpg || true
-          echo 'deb [signed-by=/usr/share/keyring/devkitpro-pub.gpg] https://apt.devkitpro.org stable main' \
-            | sudo tee /etc/apt/sources.list.d/devkitpro.list
-          # Try apt first (may fail due to Cloudflare 403 on GH Actions runners)
-          if sudo apt-get update && sudo apt-get install -y --no-install-recommends devkitpro-pacman; then
-            echo "=== STEP 4 DEBUG: devkitpro-pacman installed via apt ==="
-          else
-            echo "=== STEP 4 DEBUG: apt-get install devkitpro-pacman failed, trying direct deb download ==="
-            PKG_DIR=$(mktemp -d);
-            cd "$PKG_DIR";
-            echo "=== STEP 4 DEBUG: Downloading devkitpro-pacman deb ===";
-            curl -v -fsSL --max-time 120 \
-              -H 'User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:109.0) Gecko/20100101 Firefox/115.0' \
-              -H 'Accept: */*' \
-              -o devkitpro-pacman.deb https://apt.devkitpro.org/pool/main/devkitpro-pacman_6.0.1-2_amd64.deb \
-              || { echo "=== STEP 4 DEBUG: Failed to download devkitpro-pacman deb ==="; exit 1; };
-            echo "=== STEP 4 DEBUG: Deb downloaded, installing ===";
-            ls -la devkitpro-pacman.deb;
-            sudo apt-get install -y --no-install-recommends ./devkitpro-pacman.deb;
-            cd - > /dev/null; rm -rf "$PKG_DIR"
-          fi
-          # Verify dkp-pacman was actually installed
-          test -x /usr/bin/dkp-pacman || { echo "dkp-pacman not installed!"; exit 1; }
-
-      - name: Install devkitARM, libctru, and 3DS portlibs
-        run: |
-          # dkp-pacman installs at /usr/bin/dkp-pacman
-          # pkg.devkitpro.org returns 403 on GH Actions runners (Cloudflare),
-          # so try pacman first, then fall back to direct downloads with
-          # full browser headers (pkg.devkitpro.org works with browser UA).
-          sudo /usr/bin/dkp-pacman -Sy --noconfirm || true
-          sudo /usr/bin/dkp-pacman -S --noconfirm --needed devkitARM libctru || \
-            (echo "pacman repos blocked, downloading devkitARM packages directly...";
-             PKG_DIR=$(mktemp -d);
-             cd "$PKG_DIR";
-             for pkg in \
-               devkitARM-r68-1-any.pkg.tar.zst \
-               devkitarm-binutils-2.46.0-1-x86_64.pkg.tar.zst \
-               devkitarm-gcc-16.1.0-1-x86_64.pkg.tar.zst \
-               devkitarm-newlib-4.6.0.20260123-5-any.pkg.tar.zst \
-               libctru-2.7.1-1-any.pkg.tar.zst; do
-               case "$pkg" in
-                 *-x86_64.pkg.tar.zst)
-                   URL="https://pkg.devkitpro.org/packages/linux/x86_64/$pkg";;
-                 *)
-                   URL="https://pkg.devkitpro.org/packages/$pkg";;
-               esac
-               echo "Downloading $pkg...";
-               curl -fsSL --max-time 120 \
-                 -H 'User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:109.0) Gecko/20100101 Firefox/115.0' \
-                 -H 'Accept: */*' \
-                 -o "$pkg" "$URL" || { echo "Failed to download $pkg"; exit 1; };
-             done;
-             sudo /usr/bin/dkp-pacman -U --noconfirm *.pkg.tar.zst || \
-               (echo "dkp-pacman -U failed, extracting manually...";
-                sudo tar -I zstd -xvf devkitARM-r68-1-any.pkg.tar.zst -C / --exclude=./etc --exclude=./usr/share;
-                for pkg in devkitarm-binutils-*.pkg.tar.zst devkitarm-gcc-*.pkg.tar.zst devkitarm-newlib-*.pkg.tar.zst libctru-*.pkg.tar.zst; do
-                  sudo tar -I zstd -xvf "$pkg" -C /;
-                done);
-             cd - > /dev/null; rm -rf "$PKG_DIR")
-          # devkitPro packages use arm-none-eabi-* naming; the 3DS toolchain
-          # needs armv6k-3ds-* (see toolchain/3ds.cmake line 28). Create symlinks.
-          # dkp-pacman may install to its own root (/opt/devkitpro/pacman/...),
-          # so search the whole filesystem for arm-none-eabi-gcc.
-          TOOLCHAIN_BIN=$(sudo find / -name 'arm-none-eabi-gcc' \( -type f -o -type l \) 2>/dev/null | head -1)
-          if [ -z "$TOOLCHAIN_BIN" ]; then
-            echo "arm-none-eabi-gcc not found after install!"; exit 1
-          fi
-          TOOLCHAIN_DIR=$(dirname "$TOOLCHAIN_BIN")
-          echo "TOOLCHAIN_DIR=$TOOLCHAIN_DIR"
-          ls -la "$TOOLCHAIN_DIR"/arm-none-eabi-* 2>/dev/null | head -30
-
-          sudo bash -c "
-            for f in $TOOLCHAIN_DIR/arm-none-eabi-*; do
-              base=\$(basename "\$f")
-              armv6k="armv6k-3ds-\${base#arm-none-eabi-}"
-              ln -sf "\$f" "$TOOLCHAIN_DIR/\$armv6k"
-            done
-          "
-          ls -la "$TOOLCHAIN_DIR"/armv6k-3ds-* 2>/dev/null | head -30
-
-          # Also symlink into /usr/local/bin (always on PATH in GH Actions)
-          sudo ln -sf "$TOOLCHAIN_DIR/armv6k-3ds-gcc" /usr/local/bin/armv6k-3ds-gcc
-          sudo ln -sf "$TOOLCHAIN_DIR/armv6k-3ds-g++" /usr/local/bin/armv6k-3ds-g++
-
-          echo "$TOOLCHAIN_DIR" > /tmp/toolchain_dir
-          echo "$TOOLCHAIN_DIR" >> $GITHUB_PATH
+          BIN="$DEVKITARM/bin"
+          for f in "$BIN"/arm-none-eabi-*; do
+            ln -sf "$f" "$BIN/armv6k-3ds-${f##*/arm-none-eabi-}"
+          done
+          echo "$BIN" >> "$GITHUB_PATH"
+          echo "$DEVKITPRO/tools/bin" >> "$GITHUB_PATH"
 
       - name: Verify toolchain
         run: |
-          set -x
-          echo "PATH=$PATH"
-          echo "=== STEP 6 DEBUG: Starting toolchain verification ==="
-
-          # Check known install locations directly (fast)
-          TOOLCHAIN_DIR=""
-          echo "=== STEP 6 DEBUG: Checking known paths ==="
-          for d in \
-            /opt/devkitpro/devkitARM/bin \
-            /opt/devkitpro/pacman/opt/devkitpro/devkitARM/bin; do
-            echo "Checking $d..."
-            if [ -f "$d/arm-none-eabi-gcc" ]; then
-              echo "FOUND arm-none-eabi-gcc at $d"
-              TOOLCHAIN_DIR="$d"
-              break
-            else
-              echo "NOT found at $d"
-            fi
+          for t in gcc g++ gcc-ar strip ranlib objcopy nm size; do
+            command -v "armv6k-3ds-$t" || { echo "missing armv6k-3ds-$t"; exit 1; }
           done
-
-          # Fallback: targeted search under /opt/devkitpro/
-          if [ -z "$TOOLCHAIN_DIR" ]; then
-            echo "=== STEP 6 DEBUG: Not in known paths, searching /opt/devkitpro/ ==="
-            FOUND=$(sudo find /opt/devkitpro -name 'arm-none-eabi-gcc' \( -type f -o -type l \) 2>/dev/null | head -1)
-            echo "find /opt/devkitpro result: $FOUND"
-            if [ -n "$FOUND" ]; then
-              TOOLCHAIN_DIR=$(dirname "$FOUND")
-              echo "TOOLCHAIN_DIR set to $TOOLCHAIN_DIR from /opt/devkitpro search"
-            fi
-          fi
-
-          # Last resort: full filesystem search
-          if [ -z "$TOOLCHAIN_DIR" ]; then
-            echo "=== STEP 6 DEBUG: Not under /opt/devkitpro/, searching entire filesystem ==="
-            FOUND=$(sudo find / -name 'arm-none-eabi-gcc' \( -type f -o -type l \) 2>/dev/null | head -1)
-            echo "find / result: $FOUND"
-            if [ -n "$FOUND" ]; then
-              TOOLCHAIN_DIR=$(dirname "$FOUND")
-              echo "TOOLCHAIN_DIR set to $TOOLCHAIN_DIR from full filesystem search"
-            fi
-          fi
-
-          echo "=== STEP 6 DEBUG: Final TOOLCHAIN_DIR=$TOOLCHAIN_DIR ==="
-
-          if [ -z "$TOOLCHAIN_DIR" ]; then
-            echo "arm-none-eabi-gcc not found anywhere!"; exit 1
-          fi
-
-          echo "TOOLCHAIN_DIR=$TOOLCHAIN_DIR"
-          echo "=== STEP 6 DEBUG: Directory listing ==="
-          ls -la "$TOOLCHAIN_DIR"/ | head -40
-
-          # Verify the binary exists and is executable
-          echo "=== STEP 6 DEBUG: Testing if arm-none-eabi-gcc is executable ==="
-          test -x "$TOOLCHAIN_DIR/arm-none-eabi-gcc" || {
-            echo "arm-none-eabi-gcc not executable at $TOOLCHAIN_DIR/arm-none-eabi-gcc"
-            ls -la "$TOOLCHAIN_DIR/arm-none-eabi-gcc"
-            exit 1
-          }
-          echo "arm-none-eabi-gcc is executable"
-
-          # Create armv6k-3ds-* symlinks if missing
-          echo "=== STEP 6 DEBUG: Creating armv6k-3ds-* symlinks ==="
-          sudo bash -c "
-            for f in $TOOLCHAIN_DIR/arm-none-eabi-*; do
-              base=\$(basename "\$f")
-              armv6k="armv6k-3ds-\${base#arm-none-eabi-}"
-              ln -sf "\$f" "$TOOLCHAIN_DIR/\$armv6k"
-            done
-          "
-          echo "=== STEP 6 DEBUG: armv6k-3ds-* symlinks ==="
-          ls -la "$TOOLCHAIN_DIR"/armv6k-3ds-* 2>/dev/null | head -30
-
-          # Symlink into /usr/local/bin (always on PATH in GH Actions)
-          echo "=== STEP 6 DEBUG: Symlinking to /usr/local/bin ==="
-          sudo ln -sf "$TOOLCHAIN_DIR/armv6k-3ds-gcc" /usr/local/bin/armv6k-3ds-gcc
-          sudo ln -sf "$TOOLCHAIN_DIR/armv6k-3ds-g++" /usr/local/bin/armv6k-3ds-g++
-
-          export PATH="/usr/local/bin:$TOOLCHAIN_DIR:$PATH"
-          echo "PATH=$PATH"
-          echo "=== STEP 6 DEBUG: Running which ==="
-          which armv6k-3ds-gcc armv6k-3ds-g++
-          echo "=== STEP 6 DEBUG: Running --version ==="
-          armv6k-3ds-gcc --version | head -1
           armv6k-3ds-g++ --version | head -1
-          echo "=== STEP 6 DEBUG: Checking libctru ==="
-          test -f /opt/devkitpro/libctru/include/3ds.h && echo "libctru OK"
-          test -f /opt/devkitpro/portlibs/3ds/lib/libctru.a && echo "libctru.a OK"
-          echo "=== STEP 6 DEBUG: Toolchain verification complete ==="
+          command -v 3dsxtool
+          test -f "$DEVKITPRO/libctru/include/3ds.h"
+          test -f "$DEVKITPRO/libctru/lib/libctru.a"
 
       - name: Configure CMake (3DS)
-        env:
-          DEVKITPRO: /opt/devkitpro
-          DEVKITARM: /opt/devkitpro/devkitARM
         run: |
-          set -x
-          echo "=== STEP 7 DEBUG: Environment ==="
-          echo "PATH=$PATH"
-          echo "DEVKITPRO=$DEVKITPRO"
-          echo "DEVKITARM=$DEVKITARM"
-          echo "=== STEP 7 DEBUG: Toolchain availability ==="
-          which armv6k-3ds-gcc armv6k-3ds-g++ || true
-          armv6k-3ds-g++ --version | head -1 || true
-          echo "=== STEP 7 DEBUG: Computing RBX_STL_INCLUDE_DIRS ==="
-          RBX_STL_DIR=$(armv6k-3ds-g++ -print-file-name=include | head -1)
-          echo "RBX_STL_INCLUDE_DIRS=[$RBX_STL_DIR]"
-          echo "=== STEP 7 DEBUG: Running cmake ==="
           rm -rf build-3ds
           cmake -S . -B build-3ds \
             -DCMAKE_TOOLCHAIN_FILE=toolchain/3ds.cmake \
             -D_3DS=ON \
-            -DCONTRIB_PATH=/opt/devkitpro/portlibs/3ds \
+            -DCONTRIB_PATH="$DEVKITPRO/portlibs/3ds" \
             -DCMAKE_BUILD_TYPE=Release
 
       - name: Build 3DS test runner
-        run: |
-          cmake --build build-3ds --target roblox3ds_test -j$(nproc)
+        run: cmake --build build-3ds --target roblox3ds_test -j"$(nproc)"
 
       - name: Verify 3DS executable produced
         run: |
-          ls -lh build-3ds/3DS/roblox3ds_test.3dsx
+          ls -lh build-3ds/3DS/roblox3ds_test.*
+          # a real .3dsx starts with the magic "3DSX"
+          head -c 4 build-3ds/3DS/roblox3ds_test.3dsx | grep -q '3DSX'
 
       - name: Upload 3DS artifact
         uses: actions/upload-artifact@v4
