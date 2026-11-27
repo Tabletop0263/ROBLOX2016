@@ -1,0 +1,103 @@
+# =====================================================================
+# CMake toolchain file for Nintendo 3DS cross-compilation
+# Target: ARM11 MPCore (ARMv6K), 3DS system libraries via libctru
+# Host:   Any (cross-compile)
+#
+# Usage:
+#   cmake -DCMAKE_TOOLCHAIN_FILE=toolchain/3ds.cmake -DCONTRIB_PATH=<devkitPro portlibs> ..
+#
+# Required environment variables (set by devkitpro-pacman or manually):
+#   DEVKITPRO   -> root of devkitPro installation (e.g. /opt/devkitpro)
+#   DEVKITARM   -> $DEVKITPRO/devkitARM (ARM9/ARM7 toolchain, not primary)
+#
+# The primary 3DS compiler is armv6k-3ds-gcc/g++ (ARM11 target).
+# =====================================================================
+
+# --- Target system -----------------------------------------------------
+set(CMAKE_SYSTEM_NAME Generic)
+set(CMAKE_SYSTEM_PROCESSOR armv6k)
+
+# --- Cross-compiler paths ---------------------------------------------
+# Prefer devkitPro-provided compilers; fall back to clang with ARM target.
+if(DEFINED ENV{DEVKITPRO})
+  set(_DKP "$ENV{DEVKITPRO}")
+else()
+  set(_DKP "/opt/devkitpro")
+endif()
+
+find_program(_ARM_CC armv6k-3ds-gcc)
+find_program(_ARM_CXX armv6k-3ds-g++)
+find_program(_ARM_AR  armv6k-3ds-gcc-ar)
+find_program(_ARM_STRIP armv6k-3ds-strip)
+find_program(_ARM_RANLIB armv6k-3ds-ranlib)
+find_program(_ARM_OBJCOPY armv6k-3ds-objcopy)
+find_program(_ARM_NM armv6k-3ds-nm)
+find_program(_ARM_SIZE armv6k-3ds-size)
+
+if(_ARM_CC)
+  set(CMAKE_C_COMPILER   "${_ARM_CC}")
+  set(CMAKE_CXX_COMPILER "${_ARM_CXX}")
+  set(CMAKE_AR           "${_ARM_AR}")
+  set(CMAKE_STRIP        "${_ARM_STRIP}")
+  set(CMAKE_RANLIB       "${_ARM_RANLIB}")
+  set(CMAKE_OBJCOPY      "${_ARM_OBJCOPY}")
+  set(CMAKE_NM           "${_ARM_NM}")
+  set(CMAKE_SIZE         "${_ARM_SIZE}")
+else()
+  # Fallback: clang targeting arm-none-eabi with ARMv6K CPU
+  message(STATUS "armv6k-3ds-gcc not found; falling back to clang arm-none-eabi target")
+  set(CMAKE_C_COMPILER   aarch64-linux-android-clang)
+  set(CMAKE_CXX_COMPILER aarch64-linux-android-clang++)
+  set(CMAKE_C_COMPILER_TARGET   arm-none-eabi)
+  set(CMAKE_CXX_COMPILER_TARGET arm-none-eabi)
+  set(CMAKE_C_COMPILER_AR   llvm-ar)
+  set(CMAKE_CXX_COMPILER_AR   llvm-ar)
+  set(CMAKE_C_COMPILER_RANLIB   llvm-ranlib)
+  set(CMAKE_CXX_COMPILER_RANLIB llvm-ranlib)
+  set(CMAKE_C_COMPILER_STRIP   llvm-strip)
+  set(CMAKE_CXX_COMPILER_STRIP llvm-strip)
+endif()
+
+# --- Cross-compilation mode -------------------------------------------
+set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
+set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+
+# --- devkitPro include/library paths ----------------------------------
+if(DEFINED ENV{DEVKITPRO})
+  set(_DKP_PORTLIBS "$ENV{DEVKITPRO}/portlibs/3ds")
+  set(_DKP_LIBCTRU  "$ENV{DEVKITPRO}/libctru")
+else()
+  set(_DKP_PORTLIBS "/opt/devkitpro/portlibs/3ds")
+  set(_DKP_LIBCTRU  "/opt/devkitpro/libctru")
+endif()
+
+if(EXISTS "${_DKP_PORTLIBS}")
+  list(APPEND CMAKE_FIND_ROOT_PATH "${_DKP_PORTLIBS}")
+  include_directories("${_DKP_PORTLIBS}/include")
+  link_directories("${_DKP_PORTLIBS}/lib")
+endif()
+
+if(EXISTS "${_DKP_LIBCTRU}")
+  include_directories("${_DKP_LIBCTRU}/include")
+endif()
+
+# --- Compiler flags for 3DS ARM11 -------------------------------------
+set(CMAKE_C_FLAGS   "${CMAKE_C_FLAGS}   -march=armv6k -mtune=mpcore -mfloat-abi=hard -mfpu=vfp -DARM11 -D_3DS -D__3DS__ -ffunction-sections -fdata-sections -std=gnu11 -O2 -Wall -Wno-unused-parameter")
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -march=armv6k -mtune=mpcore -mfloat-abi=hard -mfpu=vfp -DARM11 -D_3DS -D__3DS__ -ffunction-sections -fdata-sections -std=gnu++11 -O2 -Wall -Wno-unused-parameter -fno-rtti -fno-exceptions")
+set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -specs=3dsx.specs -Wl,--gc-sections")
+
+# --- Required 3DS libraries -------------------------------------------
+set(DEPENDENCIES_3DS
+  -lctru        # libctru: system services (FS, HID, APT, GPU, etc.)
+  -lm           # libm
+  -lc           # newlib libc
+)
+
+# Mark cache variables for parent CMakeLists to read
+set(DEVKITPRO_ROOT "${_DKP}" CACHE STRING "devkitPro root path")
+set(DEPENDENCIES_3DS "${DEPENDENCIES_3DS}" CACHE INTERNAL "3DS linker dependencies")
+
+message(STATUS "3DS toolchain: target=armv6k, DEVKITPRO=${_DKP}")
+message(STATUS "3DS toolchain: C compiler=${CMAKE_C_COMPILER}")
+message(STATUS "3DS toolchain: CXX compiler=${CMAKE_CXX_COMPILER}")

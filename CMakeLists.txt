@@ -31,6 +31,11 @@ if(ANDROID)
   message(STATUS "ANDROID_RTTI=${ANDROID_RTTI}")
   message(STATUS "ANDROID_NDK_HOST_X64=${ANDROID_NDK_HOST_X64}")
 endif(ANDROID)
+
+if(_3DS)
+  message(STATUS "3DS_TARGET=armv6k-3ds")
+  message(STATUS "3DS_DEPENDENCIES=${DEPENDENCIES_3DS}")
+endif(_3DS)
 message(STATUS "CMAKE_SYSROOT=${CMAKE_SYSROOT}")
 message(STATUS "CMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}")
 if(NOT RBX_STL_INCLUDE_DIRS)
@@ -72,7 +77,13 @@ if(NOT RBX_SETTINGS_INITIALIZED)
     set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -g" CACHE STRING "" FORCE)
     set(CMAKE_CXX_FLAGS "${CMAKE_C_FLAGS} -g" CACHE STRING "" FORCE)
   endif(ANDROID)
-  
+
+  if(_3DS)
+    # 3DS ARM11: no exceptions/RTTI, hard float, VFP, function/data sections.
+    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -march=armv6k -mtune=mpcore -mfloat-abi=hard -mfpu=vfp -D_3DS -D__3DS__ -ffunction-sections -fdata-sections -std=gnu11 -O2 -Wall -Wno-unused-parameter" CACHE STRING "" FORCE)
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -march=armv6k -mtune=mpcore -mfloat-abi=hard -mfpu=vfp -D_3DS -D__3DS__ -ffunction-sections -fdata-sections -std=gnu++11 -O2 -Wall -Wno-unused-parameter -fno-rtti -fno-exceptions" CACHE STRING "" FORCE)
+  endif(_3DS)
+
   # By default, try to get all warnings.  In the future, treat them as errors.
   # Ignore some warnings that currently are in a lot of our code base.
   # set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wall -Werror" CACHE STRING "" FORCE)
@@ -109,6 +120,10 @@ add_subdirectory(Network)
 add_subdirectory(App)
 add_subdirectory(Android)
 add_subdirectory(App.BulletPhysics)
+
+if(_3DS)
+  add_subdirectory(3DS)
+endif(_3DS)
 
 # Configure platform's external dependencies.
 if(UNIX)
