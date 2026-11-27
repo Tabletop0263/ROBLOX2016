@@ -39,16 +39,19 @@ jobs:
           echo 'deb [signed-by=/usr/share/keyring/devkitpro-pub.gpg] https://apt.devkitpro.org stable main' \
             | sudo tee /etc/apt/sources.list.d/devkitpro.list
           sudo apt-get update && sudo apt-get install -y --no-install-recommends devkitpro-pacman \
-            || (echo "apt.devkitpro.org blocked, downloading devkitpro-pacman deb directly...";
-                PKG_DIR=$(mktemp -d);
-                cd "$PKG_DIR";
-                curl -fsSL --max-time 120 \
-                  -H 'User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:109.0) Gecko/20100101 Firefox/115.0' \
-                  -H 'Accept: */*' \
-                  -o devkitpro-pacman.deb https://apt.devkitpro.org/pool/main/devkitpro-pacman_6.0.1-2_amd64.deb \
-                  || { echo "Failed to download devkitpro-pacman deb"; exit 1; };
-                sudo apt-get install -y --no-install-recommends ./devkitpro-pacman.deb;
-                cd - > /dev/null; rm -rf "$PKG_DIR")
+            || { echo "=== STEP 4 DEBUG: apt-get install devkitpro-pacman failed, trying direct deb download ===";
+                 PKG_DIR=$(mktemp -d);
+                 cd "$PKG_DIR";
+                 echo "=== STEP 4 DEBUG: Downloading devkitpro-pacman deb ===";
+                 curl -v -fsSL --max-time 120 \
+                   -H 'User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:109.0) Gecko/20100101 Firefox/115.0' \
+                   -H 'Accept: */*' \
+                   -o devkitpro-pacman.deb https://apt.devkitpro.org/pool/main/devkitpro-pacman_6.0.1-2_amd64.deb \
+                   || { echo "=== STEP 4 DEBUG: Failed to download devkitpro-pacman deb ==="; exit 1; };
+                 echo "=== STEP 4 DEBUG: Deb downloaded, installing ===";
+                 ls -la devkitpro-pacman.deb;
+                 sudo apt-get install -y --no-install-recommends ./devkitpro-pacman.deb;
+                 cd - > /dev/null; rm -rf "$PKG_DIR"}
           # Verify dkp-pacman was actually installed
           test -x /usr/bin/dkp-pacman || { echo "dkp-pacman not installed!"; exit 1; }
 
