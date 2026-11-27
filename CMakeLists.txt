@@ -6,8 +6,13 @@ message(STATUS "=== CMAKE DEBUG: _3DS=${_3DS}")
 message(STATUS "=== CMAKE DEBUG: CONTRIB_PATH=${CONTRIB_PATH}")
 message(STATUS "=== CMAKE DEBUG: RBX_STL_INCLUDE_DIRS=${RBX_STL_INCLUDE_DIRS}")
 
-project(roblox C CXX ASM)
+project(roblox C CXX)
 message(STATUS "=== CMAKE DEBUG: After project(), UNIX=${UNIX}")
+
+# Disable ASM language (no assembly sources; cross-compiler ASM detection
+# fails instantly for ARMv6K targets).
+set(CMAKE_ASM_COMPILER_WORKS TRUE)
+set(CMAKE_ASM_COMPILER armv6k-3ds-gcc)
 
 if(NOT UNIX)
   message(FATAL_ERROR "Unsupported platform.")
