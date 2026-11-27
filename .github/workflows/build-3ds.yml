@@ -28,13 +28,12 @@ jobs:
 
       - name: Install devkitPro pacman via apt repository
         run: |
-          # Add devkitPro GPG key
-          sudo mkdir -p /usr/share/keyrings
+          # Add devkitPro GPG key to trusted keyring
           wget -qO- https://apt.devkitpro.org/devkitpro-pub.gpg | \
-            sudo tee /usr/share/keyrings/devkitpro-pub.gpg > /dev/null
+            sudo tee /etc/apt/trusted.gpg.d/devkitpro.gpg > /dev/null
 
           # Add devkitPro apt repository
-          echo "deb [signed-by=/usr/share/keyrings/devkitpro-pub.gpg] https://apt.devkitpro.org stable main" | \
+          echo "deb https://apt.devkitpro.org stable main" | \
             sudo tee /etc/apt/sources.list.d/devkitpro.list
 
           # Install devkitpro-pacman
