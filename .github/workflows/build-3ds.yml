@@ -76,6 +76,16 @@ jobs:
                   sudo tar -I zstd -xvf "$pkg" -C /;
                 done);
              cd - > /dev/null; rm -rf "$PKG_DIR")
+          # devkitPro packages use arm-none-eabi-* naming; the 3DS toolchain
+          # needs armv6k-3ds-* (see toolchain/3ds.cmake line 28). Create symlinks.
+          sudo bash -c '
+            for f in /opt/devkitpro/devkitARM/bin/arm-none-eabi-*; do
+              base=$(basename "$f")
+              armv6k="armv6k-3ds-${base#arm-none-eabi-}"
+              ln -sf "$base" "/opt/devkitpro/devkitARM/bin/$armv6k"
+            done
+          '
+
           echo "/opt/devkitpro/devkitARM/bin" >> $GITHUB_PATH
 
       - name: Verify toolchain
