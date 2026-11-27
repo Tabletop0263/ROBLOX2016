@@ -28,8 +28,8 @@ jobs:
 
       - name: Install devkitPro pacman (official installer)
         run: |
-          # Download and run the official devkitPro pacman installer
-          wget -qO- https://apt.devkitpro.org/install-devkitpro-pacman | sudo bash
+          # Download and run the official devkitPro pacman installer (verbose to see errors)
+          wget -O- https://apt.devkitpro.org/install-devkitpro-pacman | sudo bash -x
           # Verify dkp-pacman was actually installed
           test -x /usr/bin/dkp-pacman || { echo "dkp-pacman not installed!"; exit 1; }
 
