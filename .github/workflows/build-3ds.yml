@@ -52,18 +52,6 @@ jobs:
           else
             echo "dkp-pacman not available; skipping package install"
           fi
-          
-          # Direct download fallback for devkitARM (x86_64 Linux)
-          if ! command -v armv6k-3ds-gcc >/dev/null 2>&1; then
-            echo "Downloading devkitARM from SourceForge..."
-            curl -sSL "https://downloads.sourceforge.net/project/devkitpro/Toolchain%20Binaries/devkitARM/r46/devkitARM_r46-x86_64-linux.tar.bz2" \
-              -o /tmp/devkitarm.tar.bz2 || true
-            if [ -f /tmp/devkitarm.tar.bz2 ]; then
-              sudo tar -xjf /tmp/devkitarm.tar.bz2 -C /opt/devkitpro/
-              echo "/opt/devkitpro/devkitARM/bin" >> $GITHUB_PATH
-            fi
-          fi
-
           echo "=== /opt/devkitpro contents ==="
           ls -la /opt/devkitpro/ 2>/dev/null || echo "No /opt/devkitpro directory"
           echo "=== devkitARM contents ==="
