@@ -104,9 +104,16 @@ set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--gc-sections")
 # --- Required 3DS libraries -------------------------------------------
 # libctru is a single monolithic archive containing ndsp (audio), soc
 # (sockets), http (httpc), gfx, hid, apt, fs, etc. There are no separate
-# libndsp/libsoc/libhttp archives. Linking nonexistent archives fails hard.
+# libndsp/libsoc/libhttp archives.
+# Use the absolute path to libctru.a because CMAKE_FIND_ROOT_PATH_MODE_LIBRARY
+# is ONLY, which blocks -lctru resolution (libctru isn't in find root path).
+if(EXISTS "${_DKP_LIBCTRU}/lib/libctru.a")
+  set(_LIBCTRU_LIB "${_DKP_LIBCTRU}/lib/libctru.a")
+else()
+  set(_LIBCTRU_LIB -lctru)
+endif()
 set(DEPENDENCIES_3DS
-  -lctru        # libctru: system services + ndsp + soc + httpc + everything
+  ${_LIBCTRU_LIB}   # libctru: system services + ndsp + soc + httpc + everything
   -lm           # libm
   -lc           # newlib libc
 )
