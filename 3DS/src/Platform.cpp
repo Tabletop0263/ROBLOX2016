@@ -15,7 +15,7 @@ bool init()
     hidInit();          // input
     aptInit();          // application lifecycle (home button, etc.)
     fsInit();           // filesystem
-    sdmcInit();         // SD card access
+    fsdevMountSdmc();     // SD card access
 
     // Set up 3D mode on top screen (optional, can be disabled)
     gfxSet3D(false);
@@ -25,7 +25,7 @@ bool init()
 
 void shutdown()
 {
-    sdmcExit();
+    fsdevUnmountSdmc();
     fsExit();
     aptExit();
     hidExit();

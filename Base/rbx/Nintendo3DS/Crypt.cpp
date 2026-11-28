@@ -1,6 +1,6 @@
 // Crypt.cpp — Nintendo 3DS implementation
 
-#include "rbx/Nintendo3DS/Crypt.h"
+#include "Crypt.h"
 
 namespace RBX
 {

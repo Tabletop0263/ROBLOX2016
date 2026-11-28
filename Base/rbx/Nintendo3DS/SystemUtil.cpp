@@ -1,7 +1,7 @@
 // SystemUtil.cpp — Nintendo 3DS implementation
 // Uses libctru services: APT, HID, GPU for system info queries.
 
-#include "rbx/Nintendo3DS/SystemUtil.h"
+#include "SystemUtil.h"
 
 #include <string>
 #include <cstdio>
