@@ -117,18 +117,13 @@ endif()
 # __tls_start/__tdata_align/__tls_end/__tdata_lma/__tdata_lma_end) and
 # 3dsx_crt0.o (startfile defining _apt_appid/_service_ptr/_system_runflags).
 # These were previously pulled in by -specs=3dsx.specs, which conflicts with
-# GCC 16. Reference them directly: 3dsx.ld via -T (linker script), startfiles
-# as positional inputs.
+# GCC 16. Reference them directly: startfiles as positional link inputs, and
+# 3dsx.ld via -T passed through target_link_options in 3DS/CMakeLists.txt
+# (CMAKE_EXE_LINKER_FLAGS didn't reliably reach ld as -T).
 set(_3DSX_LD "${_DKP}/devkitARM/arm-none-eabi/lib/3dsx.ld")
 set(_3DSX_CRT0 "${_DKP}/devkitARM/arm-none-eabi/lib/armv6k/fpu/3dsx_crt0.o")
 set(_CRTI_OBJ "${_DKP}/devkitARM/arm-none-eabi/lib/crti.o")
 set(_CRTBEGIN_OBJ "${_DKP}/devkitARM/arm-none-eabi/lib/crtbegin.o")
-
-# Linker script via -T (ld treats positional .ld as an object file, not a
-# script, which breaks the memory layout). Add only once via linker flags.
-if(EXISTS "${_3DSX_LD}")
-  set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -T ${_3DSX_LD}")
-endif()
 
 # Startfiles (entry point + init/fini) must come before objects on link line.
 set(_3DS_STARTFILES "")
@@ -148,6 +143,15 @@ set(DEPENDENCIES_3DS
   -lm           # libm
   -lc           # newlib libc
 )
+
+# Linker script 3dsx.ld defines TLS symbols (__tls_start, __tdata_align,
+# __tls_end, ...) and 3DS memory layout. These were previously pulled in by
+# -specs=3dsx.specs (conflicts with GCC 16). Pass -T as a linker flag string
+# (CMake passes -T-prefixed items directly to ld; positional .ld would be
+# treated as an object file, breaking layout -> 'Non-contiguous segments!').
+if(EXISTS "${_3DSX_LD}")
+  set(DEPENDENCIES_3DS "${DEPENDENCIES_3DS} -T${_3DSX_LD}")
+endif()
 
 # Mark cache variables for parent CMakeLists to read
 set(DEVKITPRO_ROOT "${_DKP}" CACHE STRING "devkitPro root path")

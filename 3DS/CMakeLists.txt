@@ -76,8 +76,8 @@ target_link_libraries(roblox3ds_test
   ${DEPENDENCIES_3DS}
 )
 
-# The link step (-specs=3dsx.specs) produces an ELF. Naming it ".3dsx" does not
-# make it one, so build "roblox3ds_test.elf" and convert it with 3dsxtool.
+# The link step produces an ELF. Naming it ".3dsx" does not make it one,
+# so build "roblox3ds_test.elf" and convert it with 3dsxtool.
 set_target_properties(roblox3ds_test PROPERTIES
   LINKER_LANGUAGE CXX
   SUFFIX ".elf"
