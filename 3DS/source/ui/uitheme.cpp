@@ -292,7 +292,13 @@ const uint16_t *uitheme_sprite_data(uitheme_sprite_t id, int *tw, int *th)
         if (th) *th = 0;
         return nullptr;
     }
-    if (tw) *tw = ATLAS_W;
-    if (th) *th = ATLAS_H;
-    return g_atlas;
+    // Each sprite lives in its own CELL x CELL sub-rect of the power-of-two
+    // atlas. Return a pointer to that cell's origin, with cell dims, so
+    // callers draw only the intended sprite (not the whole 64x64 sheet).
+    int cx = id % 4;
+    int cy = id / 4;
+    const uint16_t *cell = &g_atlas[cy * CELL * ATLAS_W + cx * CELL];
+    if (tw) *tw = CELL;
+    if (th) *th = CELL;
+    return cell;
 }
