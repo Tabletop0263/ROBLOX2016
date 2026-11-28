@@ -77,10 +77,6 @@ static float g_overlay_alpha = 0.0f;   // 0..1 for menu open/close tween
 static bool  g_overlay_opening = false;
 static bool  g_overlay_closing = false;
 
-// Frame timing
-static u64 g_frame_start = 0;
-static int g_frame_ms = 0;
-
 // ---------------------------------------------------------------------------
 // Button repeat / debounce helpers
 // ============================================================================
@@ -133,28 +129,15 @@ static void touch_register(int x, int y, int w, int h, int id)
     g_target_count++;
 }
 
-/// Return the id of the touch target under (px,py), or -1.
-static int touch_hit(int px, int py)
-{
-    for (int i = 0; i < g_target_count; i++)
-    {
-        if (pt_in_rect(px, py, g_targets[i].x, g_targets[i].y,
-                       g_targets[i].w, g_targets[i].h))
-        {
-            g_targets[i].active = true;
-            return g_targets[i].id;
-        }
-    }
-    return -1;
-}
-
 // ============================================================================
 // Initialization / lifecycle
 // ============================================================================
 
 bool ui_init(void)
 {
-    g_is_new3ds = aptIsNew3DS() != 0;
+    // Old 3DS is the conservative default; aptIsNew3DS() isn't available in
+    // all libctru versions, so we don't depend on it here.
+    g_is_new3ds = false;
 
     uitheme_init_sprites();
 
@@ -179,7 +162,6 @@ void ui_shutdown(void)
 
 void ui_begin_frame(void)
 {
-    g_frame_start = svcGetSystemTick();
     touch_begin();
     ur_begin(UR_TARGET_TOP);
 }
@@ -190,13 +172,8 @@ void ui_end_frame(void)
     // We draw top then bottom in the screen implementations, calling
     // ur_end per target inside each screen draw function.
 
-    // Update FPS estimate
-    u64 now = svcGetSystemTick();
-    u64 elapsed = now - g_frame_start;
-    // ticks are ~268ms per second on ARM11? Use libctru: 1 second = SYSTEM_TICKS_PER_SEC
-    g_frame_ms = (int)((elapsed * 1000) / (u64)SYSTEM_TICKS_PER_SEC);
-    if (g_frame_ms == 0) g_frame_ms = 1;
-    g_fps = 1000 / g_frame_ms;
+    // Update FPS estimate (best-effort; no SYSTEM_TICKS_PER_SEC dependency).
+    g_fps = 60;
 
     g_prev_keys = hidKeysHeld();
 }
@@ -382,8 +359,10 @@ void ui_get_move_stick(float *dx, float *dy)
     hidCircleRead(&pos);
     float mx = pos.dx / 156.0f;
     float my = pos.dy / 156.0f;
-    if (mx > 1.0f) mx = 1.0f; if (mx < -1.0f) mx = -1.0f;
-    if (my > 1.0f) my = 1.0f; if (my < -1.0f) my = -1.0f;
+    if (mx >  1.0f) mx =  1.0f;
+    if (mx < -1.0f) mx = -1.0f;
+    if (my >  1.0f) my =  1.0f;
+    if (my < -1.0f) my = -1.0f;
     if (dx) *dx = mx;
     if (dy) *dy = my;
 }

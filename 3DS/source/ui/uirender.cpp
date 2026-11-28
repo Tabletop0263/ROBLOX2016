@@ -297,9 +297,9 @@ void ur_begin(ur_target_t target)
 void ur_end(ur_target_t target)
 {
     (void)target;
-    uint16_t *fb = (g_target == UR_TARGET_TOP)
+    uint16_t *fb = (uint16_t *)((g_target == UR_TARGET_TOP)
         ? gfxGetFramebuffer(GFX_TOP, GFX_LEFT, nullptr, nullptr)
-        : gfxGetFramebuffer(GFX_BOTTOM, GFX_LEFT, nullptr, nullptr);
+        : gfxGetFramebuffer(GFX_BOTTOM, GFX_LEFT, nullptr, nullptr));
     if (!fb) return;
 
     int w = back_w(), h = back_h();
