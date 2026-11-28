@@ -155,6 +155,7 @@ if(WIN32)
   add_subdirectory(DeviceCaps)
 endif(WIN32)
 
+if(NOT _3DS)
 add_subdirectory(boostlibs)
 add_subdirectory(ClientShared)
 add_subdirectory(Base)
@@ -164,12 +165,14 @@ add_subdirectory(Network)
 add_subdirectory(App)
 add_subdirectory(Android)
 add_subdirectory(App.BulletPhysics)
+endif(NOT _3DS)
 
 if(_3DS)
   add_subdirectory(3DS)
 message(STATUS "=== CMAKE DEBUG: add_subdirectory(3DS) ===")
 endif(_3DS)
 
+if(NOT _3DS)
 message(STATUS "=== CMAKE DEBUG: About to configure platform external dependencies ===")
 # Configure platform's external dependencies.
 if(UNIX)
@@ -225,3 +228,4 @@ endif(UNIX)
 string(STRIP "${DEPENDENCIES}" deps_strip_str)
 target_link_libraries(roblox
   ${RBX_LINKER_DEPENDENCY_FLAGS} ${deps_strip_str})
+endif(NOT _3DS)
