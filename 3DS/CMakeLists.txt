@@ -10,6 +10,7 @@ include_directories(../Base/rbx/Nintendo3DS)
 include_directories(../App/util/Nintendo3DS)
 include_directories(../ClientShared/Nintendo3DS)
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include)
+include_directories(${CMAKE_CURRENT_SOURCE_DIR}/source/ui)
 
 # NOTE: src/main.cpp is deliberately NOT part of this object library. Both it
 # and test/main.cpp define main(), so linking it into the test runner gave
@@ -30,6 +31,11 @@ set(PLATFORM_SOURCES
   ../App/util/Nintendo3DS/ProgramMemoryChecker.cpp
 
   ../ClientShared/Nintendo3DS/CookiesEngine.cpp
+
+  # UI framework (source/ui/)
+  source/ui/ui.cpp
+  source/ui/uirender.cpp
+  source/ui/uitheme.cpp
 )
 
 set(PLATFORM_HEADERS
