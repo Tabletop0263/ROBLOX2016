@@ -25,7 +25,6 @@ bool init()
 
 void shutdown()
 {
-    archiveUnmountSdmc();
     fsExit();
     aptExit();
     hidExit();
