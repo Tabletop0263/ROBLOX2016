@@ -117,14 +117,20 @@ endif()
 # __tls_start/__tdata_align/__tls_end/__tdata_lma/__tdata_lma_end) and
 # 3dsx_crt0.o (startfile defining _apt_appid/_service_ptr/_system_runflags).
 # These were previously pulled in by -specs=3dsx.specs, which conflicts with
-# GCC 16. Reference them directly as linker input files instead of via -T
-# to avoid duplicate linker script errors.
+# GCC 16. Reference them directly: 3dsx.ld via -T (linker script), startfiles
+# as positional inputs.
 set(_3DSX_LD "${_DKP}/devkitARM/arm-none-eabi/lib/3dsx.ld")
 set(_3DSX_CRT0 "${_DKP}/devkitARM/arm-none-eabi/lib/armv6k/fpu/3dsx_crt0.o")
 set(_CRTI_OBJ "${_DKP}/devkitARM/arm-none-eabi/lib/crti.o")
 set(_CRTBEGIN_OBJ "${_DKP}/devkitARM/arm-none-eabi/lib/crtbegin.o")
 
-# Gather startfiles + linker script as direct linker inputs.
+# Linker script via -T (ld treats positional .ld as an object file, not a
+# script, which breaks the memory layout). Add only once via linker flags.
+if(EXISTS "${_3DSX_LD}")
+  set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -T ${_3DSX_LD}")
+endif()
+
+# Startfiles (entry point + init/fini) must come before objects on link line.
 set(_3DS_STARTFILES "")
 if(EXISTS "${_3DSX_CRT0}")
   list(APPEND _3DS_STARTFILES "${_3DSX_CRT0}")
@@ -135,13 +141,9 @@ endif()
 if(EXISTS "${_CRTBEGIN_OBJ}")
   list(APPEND _3DS_STARTFILES "${_CRTBEGIN_OBJ}")
 endif()
-if(EXISTS "${_3DSX_LD}")
-  # Linker script passed as direct input file (ld accepts .ld as input).
-  list(APPEND _3DS_STARTFILES "${_3DSX_LD}")
-endif()
 
 set(DEPENDENCIES_3DS
-  ${_3DS_STARTFILES}  # 3DS startfiles + 3dsx.ld linker script (TLS symbols, layout)
+  ${_3DS_STARTFILES}  # 3DS startfiles: 3dsx_crt0.o crti.o crtbegin.o
   ${_LIBCTRU_LIB}     # libctru: system services + ndsp + soc + httpc + everything
   -lm           # libm
   -lc           # newlib libc
