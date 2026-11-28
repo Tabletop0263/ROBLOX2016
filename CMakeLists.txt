@@ -6,7 +6,7 @@ message(STATUS "=== CMAKE DEBUG: _3DS=${_3DS}")
 message(STATUS "=== CMAKE DEBUG: CONTRIB_PATH=${CONTRIB_PATH}")
 message(STATUS "=== CMAKE DEBUG: RBX_STL_INCLUDE_DIRS=${RBX_STL_INCLUDE_DIRS}")
 
-project(roblox VERSION 1.0 C CXX)
+project(roblox VERSION 1.0 LANGUAGES C CXX)
 message(STATUS "=== CMAKE DEBUG: After project(), UNIX=${UNIX}")
 
 # Disable ASM language (no assembly sources; cross-compiler ASM detection
