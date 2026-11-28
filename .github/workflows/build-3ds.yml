@@ -65,6 +65,23 @@ jobs:
             echo "libctru already present at $DEVKITPRO/libctru"
           fi
 
+      - name: Build devkitarm-crtls if missing
+        # devkitarm-crtls provides 3dsx.ld (linker script defining TLS symbols
+        # like __tls_start/__tdata_align/__tls_end) and 3dsx_crt0.o (startfile
+        # defining _apt_appid/_service_ptr/_system_runflags). These were
+        # previously pulled in by -specs=3dsx.specs, which conflicts with
+        # GCC 16. Build from source since dkp-pacman is blocked by Cloudflare.
+        run: |
+          if [ ! -f "$DEVKITARM/arm-none-eabi/lib/3dsx.ld" ] || \
+             [ ! -f "$DEVKITARM/arm-none-eabi/lib/armv6k/fpu/3dsx_crt0.o" ]; then
+            git clone --depth 1 https://github.com/devkitPro/devkitarm-crtls.git /tmp/devkitarm-crtls
+            cd /tmp/devkitarm-crtls
+            make DEVKITARM="$DEVKITARM"
+            make install DESTDIR=/ DEVKITPRO="$DEVKITPRO"
+          else
+            echo "devkitarm-crtls already present at $DEVKITARM"
+          fi
+
       - name: Verify toolchain
         run: |
           for t in gcc g++ gcc-ar strip ranlib objcopy nm size; do

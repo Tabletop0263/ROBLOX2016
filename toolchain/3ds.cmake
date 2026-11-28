@@ -113,18 +113,36 @@ else()
   set(_LIBCTRU_LIB -lctru)
 endif()
 
-# crt0.o provides _start and system symbols (_____system_runflags, etc.)
-# needed by libctru. Without it the linker reports undefined references
-# and a missing entry symbol.
-if(EXISTS "${_DKP}/devkitARM/arm-none-eabi/lib/crt0.o")
-  set(_CRT0_OBJ "${_DKP}/devkitARM/arm-none-eabi/lib/crt0.o")
-else()
-  set(_CRT0_OBJ "")
+# devkitarm-crtls provides 3dsx.ld (linker script defining TLS symbols like
+# __tls_start/__tdata_align/__tls_end/__tdata_lma/__tdata_lma_end) and
+# 3dsx_crt0.o (startfile defining _apt_appid/_service_ptr/_system_runflags).
+# These were previously pulled in by -specs=3dsx.specs, which conflicts with
+# GCC 16. Reference them directly by absolute path instead.
+set(_3DSX_LD "${_DKP}/devkitARM/arm-none-eabi/lib/3dsx.ld")
+set(_3DSX_CRT0 "${_DKP}/devkitARM/arm-none-eabi/lib/armv6k/fpu/3dsx_crt0.o")
+set(_CRTI_OBJ "${_DKP}/devkitARM/arm-none-eabi/lib/crti.o")
+set(_CRTBEGIN_OBJ "${_DKP}/devkitARM/arm-none-eabi/lib/crtbegin.o")
+
+# Linker script defines TLS symbols and memory layout.
+if(EXISTS "${_3DSX_LD}")
+  set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -T ${_3DSX_LD}")
+endif()
+
+# Startfiles (entry point + init/fini) must come before objects on the link line.
+set(_3DS_STARTFILES "")
+if(EXISTS "${_3DSX_CRT0}")
+  list(APPEND _3DS_STARTFILES "${_3DSX_CRT0}")
+endif()
+if(EXISTS "${_CRTI_OBJ}")
+  list(APPEND _3DS_STARTFILES "${_CRTI_OBJ}")
+endif()
+if(EXISTS "${_CRTBEGIN_OBJ}")
+  list(APPEND _3DS_STARTFILES "${_CRTBEGIN_OBJ}")
 endif()
 
 set(DEPENDENCIES_3DS
-  ${_LIBCTRU_LIB}   # libctru: system services + ndsp + soc + httpc + everything
-  ${_CRT0_OBJ}      # crt0.o: _start and system symbols
+  ${_3DS_STARTFILES}  # 3DS startfiles: 3dsx_crt0.o crti.o crtbegin.o
+  ${_LIBCTRU_LIB}     # libctru: system services + ndsp + soc + httpc + everything
   -lm           # libm
   -lc           # newlib libc
 )
