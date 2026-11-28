@@ -168,9 +168,10 @@ void ui_begin_frame(void)
 
 void ui_end_frame(void)
 {
-    // Present top screen (already done in ur_end for the current target).
-    // We draw top then bottom in the screen implementations, calling
-    // ur_end per target inside each screen draw function.
+    // ur_end per target copied both backbuffers into the libctru
+    // framebuffers; now present them to the display.
+    gfxFlushBuffers();
+    gfxSwapBuffers();
 
     // Update FPS estimate (best-effort; no SYSTEM_TICKS_PER_SEC dependency).
     g_fps = 60;
