@@ -6,6 +6,7 @@
 #include <string>
 #include <cstdio>
 #include <cstdlib>
+#include <sys/stat.h>
 
 #include <3ds.h>
 
