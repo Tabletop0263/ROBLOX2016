@@ -103,41 +103,39 @@ jobs:
             -DCONTRIB_PATH="$DEVKITPRO/portlibs/3ds" \
             -DCMAKE_BUILD_TYPE=Release
 
-      - name: Build 3DS test runner
+      - name: Build 3DS test runner (gating build)
         run: cmake --build build-3ds --target roblox3ds_test -j"$(nproc)"
 
-      - name: Verify 3DS executable produced
+      - name: Verify 3DS test executable produced
         run: |
-          ls -lh build-3ds/3DS/roblox3ds_test.*
-          # The link step now produces a plain ELF; 3dsxtool (post-build)
-          # converts it to .3dsx. 3dsxtool may be unavailable because
-          # Cloudflare blocks pkg.devkitpro.org from CI runners (see the
-          # dkp-pacman step above, which is non-fatal). If only the .elf
-          # was produced, the link itself still succeeded — that's the real
-          # test. Verify the .3dsx magic header only when the file exists.
+          ls -lh build-3ds/3DS/roblox3ds_test.elf
           if [ -f build-3ds/3DS/roblox3ds_test.3dsx ]; then
-            # a real .3dsx starts with the magic "3DSX"
             head -c 4 build-3ds/3DS/roblox3ds_test.3dsx | grep -q '3DSX'
           else
             echo "NOTE: roblox3ds_test.3dsx not produced (3dsxtool unavailable); only .elf built. Link succeeded."
           fi
 
-      - name: Upload 3DS artifact
-        if: always()
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: roblox3ds-test
-          path: |
-            build-3ds/3DS/roblox3ds_test.3dsx
-            build-3ds/3DS/roblox3ds_test.elf
-          retention-days: 7
+      # Build the UI demo executable only after the test runner builds successfully.
+      - name: Build 3DS UI demo executable
+        run: cmake --build build-3ds --target roblox3ds_ui -j"$(nproc)"
 
-      - name: Upload UI artifact
+      - name: Verify UI executable produced
+        run: |
+          ls -lh build-3ds/3DS/roblox3ds_ui.elf
+          if [ -f build-3ds/3DS/roblox3ds_ui.3dsx ]; then
+            head -c 4 build-3ds/3DS/roblox3ds_ui.3dsx | grep -q '3DSX'
+          else
+            echo "NOTE: roblox3ds_ui.3dsx not produced (3dsxtool unavailable); only .elf built."
+            exit 1
+          fi
+
+      - name: Upload 3DS UI artifact
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: roblox3ds-ui
-          path: build-3ds/3DS/CMakeFiles/Platform3DS.dir/source/ui/*.o
+          path: |
+            build-3ds/3DS/roblox3ds_ui.3dsx
+            build-3ds/3DS/roblox3ds_ui.elf
           retention-days: 7

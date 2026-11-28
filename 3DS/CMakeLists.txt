@@ -102,6 +102,38 @@ else()
                   "only an .elf will be produced")
 endif()
 
+# --- UI demo executable -------------------------------------------------------
+# Builds the placeholder UI demo (src/main.cpp) as a loadable 3DS executable.
+# Shows all 6 screens navigable on hardware/citra. Requires the test target
+# to build successfully first (see CI workflow).
+set(UI_SOURCES
+  src/main.cpp
+)
+
+add_executable(roblox3ds_ui ${UI_SOURCES} $<TARGET_OBJECTS:Platform3DS>)
+
+target_link_libraries(roblox3ds_ui
+  ${DEPENDENCIES_3DS}
+)
+
+set_target_properties(roblox3ds_ui PROPERTIES
+  LINKER_LANGUAGE CXX
+  SUFFIX ".elf"
+)
+
+find_program(THREEDSXTOOL 3dsxtool
+  HINTS $ENV{DEVKITPRO}/tools/bin /opt/devkitpro/tools/bin)
+if(THREEDSXTOOL)
+  add_custom_command(TARGET roblox3ds_ui POST_BUILD
+    COMMAND ${THREEDSXTOOL}
+            $<TARGET_FILE:roblox3ds_ui>
+            $<TARGET_FILE_DIR:roblox3ds_ui>/roblox3ds_ui.3dsx
+    COMMENT "Converting roblox3ds_ui.elf -> roblox3ds_ui.3dsx")
+else()
+  message(WARNING "3dsxtool not found (install devkitPro package 3dstools): "
+                  "only an .elf will be produced for roblox3ds_ui")
+endif()
+
 # --- Real client (needs rbloxMain from App/) ----------------------------------
 option(RBX_BUILD_3DS_CLIENT "Build the 3DS client executable (needs rbloxMain)" OFF)
 if(RBX_BUILD_3DS_CLIENT)
