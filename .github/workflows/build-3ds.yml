@@ -50,6 +50,21 @@ jobs:
           echo "$BIN" >> "$GITHUB_PATH"
           echo "$DEVKITPRO/tools/bin" >> "$GITHUB_PATH"
 
+      - name: Build libctru from source if missing
+        # devkitpro/devkitarm:latest ships devkitARM but NOT libctru.
+        # dkp-pacman -S 3ds-dev would install it but hits pkg.devkitpro.org
+        # (Cloudflare 403 from CI runners). Build libctru from source with
+        # the armv6k-3ds-gcc we already have so -lctru resolves at link.
+        run: |
+          if [ ! -f "$DEVKITPRO/libctru/lib/libctru.a" ]; then
+            git clone --depth 1 https://github.com/devkitPro/libctru.git /tmp/libctru
+            cd /tmp/libctru
+            make DEVKITARM="$DEVKITARM"
+            make install DESTDIR=/ DEVKITPRO="$DEVKITPRO"
+          else
+            echo "libctru already present at $DEVKITPRO/libctru"
+          fi
+
       - name: Verify toolchain
         run: |
           for t in gcc g++ gcc-ar strip ranlib objcopy nm size; do
