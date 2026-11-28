@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.5 FATAL_ERROR)
+cmake_minimum_required(VERSION 3.10 FATAL_ERROR)
 
 message(STATUS "=== CMAKE DEBUG: Starting CMakeLists.txt ===")
 message(STATUS "=== CMAKE DEBUG: CMAKE_SYSTEM_NAME=${CMAKE_SYSTEM_NAME}")
@@ -6,7 +6,7 @@ message(STATUS "=== CMAKE DEBUG: _3DS=${_3DS}")
 message(STATUS "=== CMAKE DEBUG: CONTRIB_PATH=${CONTRIB_PATH}")
 message(STATUS "=== CMAKE DEBUG: RBX_STL_INCLUDE_DIRS=${RBX_STL_INCLUDE_DIRS}")
 
-project(roblox C CXX)
+project(roblox VERSION 1.0 C CXX)
 message(STATUS "=== CMAKE DEBUG: After project(), UNIX=${UNIX}")
 
 # Disable ASM language (no assembly sources; cross-compiler ASM detection
