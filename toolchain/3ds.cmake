@@ -112,8 +112,19 @@ if(EXISTS "${_DKP_LIBCTRU}/lib/libctru.a")
 else()
   set(_LIBCTRU_LIB -lctru)
 endif()
+
+# crt0.o provides _start and system symbols (_____system_runflags, etc.)
+# needed by libctru. Without it the linker reports undefined references
+# and a missing entry symbol.
+if(EXISTS "${_DKP}/devkitARM/arm-none-eabi/lib/crt0.o")
+  set(_CRT0_OBJ "${_DKP}/devkitARM/arm-none-eabi/lib/crt0.o")
+else()
+  set(_CRT0_OBJ "")
+endif()
+
 set(DEPENDENCIES_3DS
   ${_LIBCTRU_LIB}   # libctru: system services + ndsp + soc + httpc + everything
+  ${_CRT0_OBJ}      # crt0.o: _start and system symbols
   -lm           # libm
   -lc           # newlib libc
 )
