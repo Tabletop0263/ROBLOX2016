@@ -468,15 +468,19 @@ void ur_draw_sprite(int x, int y, int w, int h,
                     const uint16_t *tex, int tw, int th,
                     uint8_t flip_x, uint8_t flip_y)
 {
-    if (!tex || w <= 0 || h <= 0) return;
+    if (!tex || w <= 0 || h <= 0 || tw <= 0 || th <= 0) return;
     int bw = back_w(), bh = back_h();
+    // Nearest-neighbor scale the source texture into the destination rect so
+    // any draw size works from a small (e.g. 16x16) cell without OOB reads.
     for (int yy = 0; yy < h; yy++)
     {
-        int ty = flip_y ? (th - 1 - yy) : yy;
+        int sy = (yy * th) / h;
+        int ty = flip_y ? (th - 1 - sy) : sy;
         if (ty < 0 || ty >= th) continue;
         for (int xx = 0; xx < w; xx++)
         {
-            int tx = flip_x ? (tw - 1 - xx) : xx;
+            int sx = (xx * tw) / w;
+            int tx = flip_x ? (tw - 1 - sx) : sx;
             if (tx < 0 || tx >= tw) continue;
             int px = x + xx, py = y + yy;
             if (px < 0 || px >= bw || py < 0 || py >= bh) continue;
