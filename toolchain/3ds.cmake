@@ -93,6 +93,7 @@ endif()
 
 if(EXISTS "${_DKP_LIBCTRU}")
   include_directories("${_DKP_LIBCTRU}/include")
+  link_directories("${_DKP_LIBCTRU}/lib")
 endif()
 
 # --- Compiler flags for 3DS ARM11 -------------------------------------
