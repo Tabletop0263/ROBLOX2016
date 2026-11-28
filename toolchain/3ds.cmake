@@ -98,7 +98,7 @@ endif()
 # --- Compiler flags for 3DS ARM11 -------------------------------------
 set(CMAKE_C_FLAGS   "${CMAKE_C_FLAGS}   -march=armv6k -mtune=mpcore -mfloat-abi=hard -mfpu=vfp -DARM11 -D_3DS -D__3DS__ -ffunction-sections -fdata-sections -std=gnu11 -O2 -Wall -Wno-unused-parameter")
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -march=armv6k -mtune=mpcore -mfloat-abi=hard -mfpu=vfp -DARM11 -D_3DS -D__3DS__ -ffunction-sections -fdata-sections -std=gnu++11 -O2 -Wall -Wno-unused-parameter -fno-rtti -fno-exceptions")
-set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -specs=3dsx.specs -Wl,--gc-sections")
+set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--gc-sections")
 
 # --- Required 3DS libraries -------------------------------------------
 set(DEPENDENCIES_3DS
