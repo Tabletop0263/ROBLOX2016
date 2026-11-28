@@ -132,3 +132,12 @@ jobs:
             build-3ds/3DS/roblox3ds_test.3dsx
             build-3ds/3DS/roblox3ds_test.elf
           retention-days: 7
+
+      - name: Upload UI artifact
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: roblox3ds-ui
+          path: build-3ds/3DS/CMakeFiles/Platform3DS.dir/source/ui/*.o
+          retention-days: 7
