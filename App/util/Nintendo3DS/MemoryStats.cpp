@@ -1,6 +1,6 @@
 // MemoryStats.cpp — Nintendo 3DS implementation
 
-#include "util/Nintendo3DS/MemoryStats.h"
+#include "MemoryStats.h"
 
 #include <cstdint>
 

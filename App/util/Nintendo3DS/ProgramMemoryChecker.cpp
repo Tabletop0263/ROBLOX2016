@@ -1,6 +1,6 @@
 // ProgramMemoryChecker.cpp — Nintendo 3DS implementation
 
-#include "util/Nintendo3DS/ProgramMemoryChecker.h"
+#include "ProgramMemoryChecker.h"
 
 namespace RBX
 {

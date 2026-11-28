@@ -1,7 +1,7 @@
 // FileSystem.cpp — Nintendo 3DS implementation
 // Uses libctru filesystem services (fsdev, FSUSER, SDMC, ROMFS).
 
-#include "util/Nintendo3DS/FileSystem.h"
+#include "FileSystem.h"
 
 #include <string>
 #include <cstdio>

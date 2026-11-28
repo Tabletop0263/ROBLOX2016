@@ -1,6 +1,6 @@
 // StringConv.cpp — Nintendo 3DS implementation
 
-#include "util/Nintendo3DS/StringConv.h"
+#include "StringConv.h"
 
 #include <string>
 
