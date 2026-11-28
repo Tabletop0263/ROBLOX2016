@@ -101,8 +101,11 @@ set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -march=armv6k -mtune=mpcore -mfloat-abi=
 set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--gc-sections")
 
 # --- Required 3DS libraries -------------------------------------------
+# libctru is a single monolithic archive containing ndsp (audio), soc
+# (sockets), http (httpc), gfx, hid, apt, fs, etc. There are no separate
+# libndsp/libsoc/libhttp archives. Linking nonexistent archives fails hard.
 set(DEPENDENCIES_3DS
-  -lctru        # libctru: system services (FS, HID, APT, GPU, etc.)
+  -lctru        # libctru: system services + ndsp + soc + httpc + everything
   -lm           # libm
   -lc           # newlib libc
 )
